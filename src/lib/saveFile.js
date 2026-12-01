@@ -4,7 +4,7 @@
    against the defaults, and summarised so the user can confirm before
    anything is replaced. Pure functions, no store access.
    ═══════════════════════════════════════════════════════════════════ */
-import { SECTORS, SECTOR_ORDER, THREAT, LEVELS_PER_SECTOR, LEGACY_SIDEKICK_NAMES } from '../constants'
+import { SECTORS, SECTOR_ORDER, THREAT, LEVELS_PER_SECTOR, LEGACY_SIDEKICK_NAMES, GOAL_KINDS } from '../constants'
 
 import { migrateBoard } from './goals'
 
@@ -94,6 +94,20 @@ export function normalizeState(input, defaults) {
       defaults.lastSeen
     ))
   }
+
+  // Goals: drop damaged entries, default the collections the UI iterates over.
+  const rawGoals = Array.isArray(data.goals) ? data.goals : []
+  data.goals = rawGoals
+    .filter((g) => isObj(g) && typeof g.id === 'string' && typeof g.title === 'string' && g.title.trim() !== ''
+      && GOAL_KINDS.includes(g.kind) && ['active', 'paused', 'done', 'dropped'].includes(g.status))
+    .map((g) => ({
+      ...g,
+      milestones: Array.isArray(g.milestones) ? g.milestones : [],
+      plans: Array.isArray(g.plans) ? g.plans : [],
+      weeksPaid: Array.isArray(g.weeksPaid) ? g.weeksPaid : [],
+      obstacle: isObj(g.obstacle) ? g.obstacle : { text: '', cause: null },
+    }))
+  if (rawGoals.length - data.goals.length) warnings.push(`${rawGoals.length - data.goals.length} damaged goal(s) skipped`)
 
   data.completionLog = (Array.isArray(src.completionLog) ? src.completionLog : []).filter(
     (d) => isObj(d) && typeof d.date === 'string' && finite(d.points)

@@ -96,7 +96,7 @@ export default function ArkhamWing() {
 
       {tagged && (() => {
         const goal = findGoal(goals, tagged.goalId)
-        if (!goal) return null
+        if (!goal || !['active', 'paused'].includes(goal.status)) return null
         const { plans, matchesObstacle } = failureLink(goal, tagged.rogue)
         return (
           <div className="mt-3 border border-rule p-2.5 font-mono text-[12px] text-bone-dim" role="status">

@@ -11,7 +11,7 @@ it('old saves (load or import) come out migrated, and board keys are gone', () =
   expect('boardSubs' in data).toBe(false)
 })
 it('a save that already has goals is not re-migrated', () => {
-  const { data } = normalizeState({ goals: [{ id: 'g', title: 'G' }], boardCores: [{ id: 'c1', title: 'x' }] }, initialData())
+  const { data } = normalizeState({ goals: [{ id: 'g', title: 'G', kind: 'finish', status: 'active' }], boardCores: [{ id: 'c1', title: 'x' }] }, initialData())
   expect(data.goals.map((g) => g.id)).toEqual(['g'])
 })
 it('an empty fresh state has goals [] and no board keys', () => {
@@ -28,4 +28,11 @@ it('closed tasks with coreId get goalId on migration', () => {
   const { data } = normalizeState({ boardCores: [{ id: 'c1', title: 'Ship', sector: 'body', done: false }], closedTasks: [{ id: 'x', title: 'done one', coreId: 'c1', done: true }] }, initialData())
   expect(data.closedTasks[0].goalId).toBe('c1')
   expect('coreId' in data.closedTasks[0]).toBe(false)
+})
+it('damaged goals are skipped with a warning; missing collections default', () => {
+  const ok = { id: 'g', title: 'G', kind: 'finish', status: 'active' }
+  const { data, warnings } = normalizeState({ goals: [null, { id: 'x' }, ok] }, initialData())
+  expect(data.goals).toHaveLength(1)
+  expect(data.goals[0]).toMatchObject({ id: 'g', plans: [], milestones: [], weeksPaid: [], obstacle: { text: '', cause: null } })
+  expect(warnings.some((w) => /2 damaged goal/.test(w))).toBe(true)
 })

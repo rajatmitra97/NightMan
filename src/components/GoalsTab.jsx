@@ -59,13 +59,14 @@ export default function GoalsTab() {
       <div className="mt-3">
         <button
           type="button"
-          className="btn-gold disabled:cursor-not-allowed disabled:opacity-40"
-          disabled={atCap}
-          title={atCap ? `${GOAL_CAP} active is the limit. Pause one first.` : undefined}
+          className="btn-gold"
           onClick={() => openWizard()}
         >
           + New goal
         </button>
+        {atCap && (
+          <span className="ml-3 font-mono text-[12px] text-ash">{GOAL_CAP} active, new goals start paused.</span>
+        )}
       </div>
       <Section title="Paused" goals={by.paused} open={open.paused} onToggle={() => toggle('paused')} />
       <Section title="Done" goals={by.done} open={open.done} onToggle={() => toggle('done')} />

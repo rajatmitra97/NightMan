@@ -68,6 +68,7 @@ function WizardPanel({ goalId, startStep }) {
 
   const today = todayKey()
   const finish = form.kind === 'finish'
+  const kindLocked = !!goal && (goal.milestones || []).length > 0
 
   // Esc closes without saving (also from the notice).
   useEffect(() => {
@@ -223,11 +224,13 @@ function WizardPanel({ goalId, startStep }) {
                   {[['finish', 'Finish line'], ['ongoing', 'Ongoing']].map(([k, label]) => (
                     <button
                       key={k} type="button" aria-pressed={form.kind === k}
+                      disabled={kindLocked}
                       onClick={() => set({ kind: k })}
-                      className={`flex-1 border px-3 py-2 font-display text-[13px] tracking-[0.1em] transition ${form.kind === k ? 'border-gold bg-gold/10 text-gold' : 'border-rule text-bone-dim hover:border-bone-dim'}`}
+                      className={`flex-1 border px-3 py-2 font-display text-[13px] tracking-[0.1em] transition ${form.kind === k ? 'border-gold bg-gold/10 text-gold' : 'border-rule text-bone-dim hover:border-bone-dim'} disabled:cursor-not-allowed disabled:opacity-60`}
                     >{label}</button>
                   ))}
                 </div>
+                {kindLocked && <p className="font-mono text-[12px] text-ash">Kind is fixed once milestones exist.</p>}
                 <label className="block">
                   <span className="mb-1 block font-mono text-[12px] text-bone-dim">Sector</span>
                   <select className="field w-full" value={form.sector} onChange={(e) => set({ sector: e.target.value })}>

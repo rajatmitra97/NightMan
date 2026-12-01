@@ -203,6 +203,18 @@ describe('goal rewards in completeTask', () => {
     expect(S().goals[0].milestones[0].done).toBe(true)
   })
 
+  it('two milestone tasks the same night: only the first pays', () => {
+    const g = activeId()
+    setMs(g, [
+      { id: 'm1', title: 'a', done: false, doneDate: null, paid: false, viaTask: false },
+      { id: 'm2', title: 'b', done: false, doneDate: null, paid: false, viaTask: false },
+    ])
+    const a = mk({ goalId: g, milestoneId: 'm1' }); const b = mk({ goalId: g, milestoneId: 'm2' }); put(a, b)
+    expect(S().completeTask(a.id).goalBonusXp).toBe(MILESTONE_BONUS_XP)
+    expect(S().completeTask(b.id).goalBonusXp).toBe(0)
+    expect(S().goals[0].milestones[1]).toMatchObject({ done: true, viaTask: true, paid: false })
+  })
+
   it('paused goal: milestone ticked but unpaid', () => {
     const g = activeId()
     setMs(g, [{ id: 'm1', title: 'm', done: false, doneDate: null, paid: false, viaTask: false }])

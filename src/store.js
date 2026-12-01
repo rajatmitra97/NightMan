@@ -536,9 +536,10 @@ export const useStore = create(
           let g = goal
           const m = t.milestoneId ? g.milestones.find((x) => x.id === t.milestoneId) : null
           if (m) {
-            const pay = g.status === 'active' && !m.paid
+            const pay = g.status === 'active' && !m.paid && g.milestoneBonusNight !== todayKey()
             g = {
               ...g,
+              ...(pay ? { milestoneBonusNight: todayKey() } : {}),
               milestones: g.milestones.map((x) =>
                 x.id === m.id ? { ...x, done: true, doneDate: todayKey(), viaTask: true, paid: x.paid || pay } : x),
             }

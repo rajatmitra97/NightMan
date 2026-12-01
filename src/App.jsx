@@ -234,9 +234,9 @@ export default function App() {
                   <>
                     {/* the next case is on the first screen: cases first, schedule after */}
                     <GoalsStrip />
-                    <BatPanel />
                     <CaseFile />
                     <BatSignal />
+                    <BatPanel />
                     <DispatchGrid />
                   </>
                 )}
