@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { weekKeyOf, nightsBetween, finishProgress, ongoingProgress, nextAction } from './goals'
+import { weekKeyOf, nightsBetween, finishProgress, ongoingProgress, nextAction, findGoal } from './goals'
 
 const ms = (n, done = 0) => Array.from({ length: n }, (_, i) => ({ id: 'm' + i, title: 'M' + i, done: i < done }))
 
@@ -24,6 +24,10 @@ describe('finishProgress', () => {
     expect(finishProgress({ ...g, milestones: [] }, '2026-11-06')).toMatchObject({ fraction: null, state: 'no_milestones' }))
   it('deadline equal to createdDate does not divide by zero', () =>
     expect(finishProgress({ ...g, deadline: '2026-11-01' }, '2026-11-01').expected).toBe(1))
+  it('missing deadline gives no_deadline, but no_milestones wins', () => {
+    expect(finishProgress({ ...g, deadline: null }, '2026-11-06')).toMatchObject({ expected: null, state: 'no_deadline', done: 2, total: 4 })
+    expect(finishProgress({ ...g, deadline: null, milestones: [] }, '2026-11-06').state).toBe('no_milestones')
+  })
 })
 
 describe('ongoingProgress', () => {
@@ -55,11 +59,27 @@ describe('nextAction', () => {
   })
   it('ignores tasks of other or missing goals', () =>
     expect(nextAction({ id: 'g1', milestones: [] }, [{ id: 'x', goalId: 'gone', done: false, threat: 'LOW' }], '2026-12-01').kind).toBe('none'))
+  it('breaks ties by threat order, then createdAt', () => {
+    const t = (id, threat, createdAt) => ({ id, goalId: 'g1', threat, done: false, status: 'patrol', createdAt })
+    const byThreat = [t('low', 'LOW', 1), t('ark', 'ARKHAM', 2)]
+    expect(nextAction(g, byThreat, '2026-12-01').task.id).toBe('ark')
+    const byAge = [t('new', 'HIGH', 5), t('old', 'HIGH', 3)]
+    expect(nextAction(g, byAge, '2026-12-01').task.id).toBe('old')
+  })
   it('ranks backlog tasks after non-backlog ones', () => {
     const tasks = [
       { id: 'a', goalId: 'g1', threat: 'ARKHAM', done: false, status: 'backlog', createdAt: 1 },
       { id: 'b', goalId: 'g1', threat: 'LOW', done: false, status: 'patrol', createdAt: 2 },
     ]
     expect(nextAction(g, tasks, '2026-12-01')).toEqual({ kind: 'task', task: tasks[1] })
+  })
+})
+
+describe('findGoal', () => {
+  const goals = [{ id: 'a' }, { id: 'b' }]
+  it('hits, misses, and tolerates a null list', () => {
+    expect(findGoal(goals, 'b')).toBe(goals[1])
+    expect(findGoal(goals, 'zzz')).toBeNull()
+    expect(findGoal(null, 'a')).toBeNull()
   })
 })

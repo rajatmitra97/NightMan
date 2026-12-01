@@ -39,13 +39,15 @@ export function finishProgress(goal, today) {
   const done = milestones.filter((m) => m.done).length
   const fraction = total ? done / total : null
   let expected
-  if (goal.deadline <= goal.createdDate) expected = 1
+  if (!goal.deadline) expected = null
+  else if (goal.deadline <= goal.createdDate) expected = 1
   else {
     const span = Math.max(1, nightsBetween(goal.createdDate, goal.deadline))
     expected = Math.min(1, Math.max(0, nightsBetween(goal.createdDate, today) / span))
   }
   let state
   if (!total) state = 'no_milestones'
+  else if (!goal.deadline) state = 'no_deadline'
   else if (today > goal.deadline && done < total) state = 'overdue'
   else if (fraction < expected - PACE_SLACK) state = 'behind'
   else state = 'on_track'
