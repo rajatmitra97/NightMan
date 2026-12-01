@@ -1,16 +1,18 @@
+import './boot' // must stay first: moves pre-rebrand saves before the store loads
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App.jsx'
 import './index.css'
+import { KEYS } from './lib/legacyKeys'
 
 /* ═══════════════════════════════════════════════════════════════════
-   FAILSAFE — the Batcomputer never goes fully dark.
+   FAILSAFE — the Archive never goes fully dark.
    If any component throws during render, show the fault (and an escape
    hatch) instead of a blank white page. Also guards against a corrupt
    localStorage save crashing the boot.
    ═══════════════════════════════════════════════════════════════════ */
-const SAVE_KEY = 'wayneOSv3'
-const CRASH_KEY = 'wayneOSv3-crashbackup'
+const SAVE_KEY = KEYS.save
+const CRASH_KEY = KEYS.crash
 
 // Read the raw save without going through the (possibly broken) store.
 function readRawSave() {

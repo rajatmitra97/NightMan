@@ -8,6 +8,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { buildSaveText, normalizeState } from './lib/saveFile'
+import { KEYS, dropLegacyKeys } from './lib/legacyKeys'
 import { dueToday, findGoal, matchGoal, nightsBetween, ongoingProgress, weekKeyOf } from './lib/goals'
 import {
   SECTOR_ORDER,
@@ -172,8 +173,8 @@ export function parseIntel(raw, goals = []) {
   return out
 }
 
-export const STORAGE_KEY = 'wayneOSv3'
-export const PREIMPORT_KEY = 'wayneOSv3-preimport'
+export const STORAGE_KEY = KEYS.save
+export const PREIMPORT_KEY = KEYS.preimport
 const uid = () => Math.random().toString(36).slice(2, 10)
 let wizardNonce = 0 // bumps on every openWizard so the wizard form remounts fresh
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)]
@@ -1483,6 +1484,7 @@ export const useStore = create(
       migrate: (persisted) => normalizeState(persisted, initialData()).data,
       partialize: (st) => persistedSlice(st),
       onRehydrateStorage: () => (st) => {
+        if (st) dropLegacyKeys() // the save now lives under the new key
         if (st && Number.isFinite(st.nightEndsHour)) nightEndsHour = st.nightEndsHour
       },
     }

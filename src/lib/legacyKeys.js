@@ -1,0 +1,48 @@
+/* ═══════════════════════════════════════════════════════════════════
+   LEGACY KEYS — the one place that still knows the pre-Vigil names.
+   Saves made before the rebrand live under the old storage keys and use
+   the old ids; this module moves them and maps them. Nothing else in
+   src/ may use these words (see src/branding.test.js).
+   ═══════════════════════════════════════════════════════════════════ */
+
+export const KEYS = { save: 'vigil', preimport: 'vigil-preimport', crash: 'vigil-crashbackup' }
+export const LEGACY_KEYS = { save: 'wayneOSv3', preimport: 'wayneOSv3-preimport', crash: 'wayneOSv3-crashbackup' }
+
+// old id → new id, one table per namespace (never mixed)
+export const ID_MAPS = {
+  rogue: { riddler: 'fog', freeze: 'frost', ivy: 'lure', bane: 'weight' },
+  mutation: { freeze: 'frost', riddler: 'fog', scarecrow: 'dread' },
+  boss: { bane: 'weight', joker: 'entropy', ras: 'shadow', freeze: 'frost', scarecrow: 'dread' },
+  gadget: { batarang: 'star', tumbler: 'rider', cape: 'cloak' },
+  mode: { wayne: 'day', batman: 'mask' },
+  tab: { cave: 'lair', batcomputer: 'archive', arkham: 'ward', board: 'goals' },
+  threat: { ARKHAM: 'CRITICAL' },
+}
+
+// Copy each legacy key into its new key when the new one is still empty.
+// The legacy copy stays until dropLegacyKeys() runs after a good load.
+export function moveLegacyKeys(storage = globalThis.localStorage) {
+  const moved = []
+  try {
+    for (const k of Object.keys(KEYS)) {
+      const old = storage.getItem(LEGACY_KEYS[k])
+      if (old != null && storage.getItem(KEYS[k]) == null) {
+        storage.setItem(KEYS[k], old)
+        moved.push(k)
+      }
+    }
+  } catch (e) {
+    return { moved: [] } // storage unavailable — nothing to move
+  }
+  return { moved }
+}
+
+// Once the save lives under the new key, the legacy copies can go.
+export function dropLegacyKeys(storage = globalThis.localStorage) {
+  try {
+    if (storage.getItem(KEYS.save) == null) return
+    for (const k of Object.keys(LEGACY_KEYS)) storage.removeItem(LEGACY_KEYS[k])
+  } catch (e) {
+    /* storage unavailable */
+  }
+}

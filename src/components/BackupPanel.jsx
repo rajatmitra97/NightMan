@@ -1,6 +1,6 @@
 /* Wayne-Tech Vault — export/import the full save as a JSON file so the
    crusade is never lost. Imports are validated and summarised first, and the
-   current save is kept aside (localStorage 'wayneOSv3-preimport') before it is
+   current save is kept aside (localStorage 'vigil-preimport') before it is
    replaced. Also home to the night-boundary setting. */
 import { useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
