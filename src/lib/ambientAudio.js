@@ -1,4 +1,4 @@
-/* Procedural Gotham ambience for Detective Vision — no audio files.
+/* Procedural Ashmoor ambience for Deep Watch — no audio files.
    Rain = filtered white noise with slow amplitude flutter.
    Drone = two detuned low oscillators through a lowpass.
    All generated live via the Web Audio API. Must be started from a
@@ -76,7 +76,7 @@ export function startAmbience() {
 }
 
 // A heavy cell-door slam — metallic clang + low thud. Fired when a case is
-// dragged into Incarcerated at Blackgate. Self-contained, gesture-triggered.
+// dragged into Incarcerated at the Hold. Self-contained, gesture-triggered.
 export function playCellDoor() {
   let ac
   try {
@@ -119,7 +119,7 @@ export function playCellDoor() {
 
 /* ═══════════════════════════════════════════════════════════════════
    IDENTITY SOUNDSCAPES (Directive 9) — a persistent ambient bed tied to
-   the active identity. Wayne: light rain + warm pad. Bat: heavy rain,
+   the active identity. Vigil: light rain + warm pad. Bat: heavy rain,
    distant thunder, cave drips, low sonar drone. Procedural, no files.
    Must be started from a user gesture (browsers block autoplay).
    ═══════════════════════════════════════════════════════════════════ */
@@ -151,12 +151,12 @@ export function startSoundscape(mode) {
     return
   }
   if (sctx.state === 'suspended') sctx.resume()
-  const isBat = mode !== 'day'
+  const isMask = mode !== 'day'
 
   const master = sctx.createGain()
   master.gain.value = 0
   master.connect(sctx.destination)
-  master.gain.linearRampToValueAtTime(isBat ? 0.42 : 0.3, sctx.currentTime + 3)
+  master.gain.linearRampToValueAtTime(isMask ? 0.42 : 0.3, sctx.currentTime + 3)
 
   // ── rain (heavier + lower for the cave) ──
   const rain = sctx.createBufferSource()
@@ -164,22 +164,22 @@ export function startSoundscape(mode) {
   rain.loop = true
   const rainBand = sctx.createBiquadFilter()
   rainBand.type = 'bandpass'
-  rainBand.frequency.value = isBat ? 900 : 1700
+  rainBand.frequency.value = isMask ? 900 : 1700
   rainBand.Q.value = 0.4
   const rainGain = sctx.createGain()
-  rainGain.gain.value = isBat ? 0.3 : 0.14
+  rainGain.gain.value = isMask ? 0.3 : 0.14
   rain.connect(rainBand).connect(rainGain).connect(master)
   rain.start()
 
-  // ── warm pad (Wayne) or sonar drone (Bat) ──
+  // ── warm pad (Vigil) or sonar drone (Bat) ──
   const oscA = sctx.createOscillator()
   const oscB = sctx.createOscillator()
   const padFilter = sctx.createBiquadFilter()
   padFilter.type = 'lowpass'
-  padFilter.frequency.value = isBat ? 200 : 600
+  padFilter.frequency.value = isMask ? 200 : 600
   const padGain = sctx.createGain()
-  padGain.gain.value = isBat ? 0.18 : 0.1
-  if (isBat) {
+  padGain.gain.value = isMask ? 0.18 : 0.1
+  if (isMask) {
     oscA.type = 'sine'; oscA.frequency.value = 52
     oscB.type = 'sine'; oscB.frequency.value = 55.5 // low sonar beat
   } else {
@@ -194,7 +194,7 @@ export function startSoundscape(mode) {
   sceneId = mode
 
   // ── Bat-only: cave drips + distant thunder ──
-  if (isBat) {
+  if (isMask) {
     const drip = () => {
       if (!sctx || sceneId !== mode) return
       const o = sctx.createOscillator()

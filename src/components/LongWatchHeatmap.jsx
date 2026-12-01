@@ -1,15 +1,15 @@
 /* ═══════════════════════════════════════════════════════════════════
-   THE LONG HALLOWEEN — a 365-night discipline heatmap.
-   Empty=black · low=dark red · high=neon red · Arkham night=crimson glow.
-   (Two-Face's coin used to live here; Harvey's Deal is now app-wide.)
+   THE LONG WATCH — a 365-night discipline heatmap.
+   Empty=black · low=dark red · high=neon red · the Ward night=crimson glow.
+   (the Wager's coin used to live here; the Wager is now app-wide.)
    ═══════════════════════════════════════════════════════════════════ */
 import { useMemo, useState } from 'react'
 import { useStore, build365Series } from '../store'
-import { HEATMAP_LEVELS, HEATMAP_ARKHAM } from '../constants'
+import { HEATMAP_LEVELS, HEATMAP_CRITICAL } from '../constants'
 import Panel from './Panel'
 
 function colorFor(cell) {
-  if (cell.critical > 0) return HEATMAP_ARKHAM
+  if (cell.critical > 0) return HEATMAP_CRITICAL
   let c = HEATMAP_LEVELS[0].color
   for (const lvl of HEATMAP_LEVELS) if (cell.points >= lvl.min) c = lvl.color
   return c
@@ -22,20 +22,20 @@ function toWeeks(series) {
   return weeks
 }
 
-export default function LongHalloweenHeatmap() {
+export default function LongWatchHeatmap() {
   const log = useStore((s) => s.completionLog)
   const series = useMemo(() => build365Series(log), [log])
   const weeks = useMemo(() => toWeeks(series), [series])
 
   const activeDays = series.filter((d) => d.count > 0).length
-  const arkhamNights = series.filter((d) => d.critical > 0).length
+  const criticalNights = series.filter((d) => d.critical > 0).length
   const [hover, setHover] = useState(null)
 
   return (
     <Panel
-      label="XVII · The Long Halloween"
-      title="The Long Halloween"
-      right={`${activeDays} ACTIVE · ${arkhamNights} CRITICAL`}
+      label="XVII · The Long Watch"
+      title="The Long Watch"
+      right={`${activeDays} ACTIVE · ${criticalNights} CRITICAL`}
       className="col-span-12"
       accent="#D62516"
     >
@@ -51,7 +51,7 @@ export default function LongHalloweenHeatmap() {
                   className="h-[11px] w-[11px] rounded-[2px] transition-transform hover:scale-150"
                   style={{
                     background: colorFor(cell),
-                    boxShadow: cell.critical > 0 ? `0 0 6px ${HEATMAP_ARKHAM}` : cell.points >= 90 ? '0 0 5px #D62516' : 'none',
+                    boxShadow: cell.critical > 0 ? `0 0 6px ${HEATMAP_CRITICAL}` : cell.points >= 90 ? '0 0 5px #D62516' : 'none',
                   }}
                 />
               ))}
@@ -76,7 +76,7 @@ export default function LongHalloweenHeatmap() {
           {HEATMAP_LEVELS.map((l) => (
             <span key={l.min} className="h-[10px] w-[10px] rounded-[2px]" style={{ background: l.color }} />
           ))}
-          <span className="h-[10px] w-[10px] rounded-[2px]" style={{ background: HEATMAP_ARKHAM, boxShadow: `0 0 5px ${HEATMAP_ARKHAM}` }} />
+          <span className="h-[10px] w-[10px] rounded-[2px]" style={{ background: HEATMAP_CRITICAL, boxShadow: `0 0 5px ${HEATMAP_CRITICAL}` }} />
           <span className="font-display text-[9px] tracking-[0.2em] text-ash">MORE</span>
         </div>
       </div>

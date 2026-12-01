@@ -1,6 +1,6 @@
 /* ═══════════════════════════════════════════════════════════════════
-   THE WAYNE MANOR JOURNAL — every intercepted thought and debrief, kept.
-   A leather-bound ledger in Wayne Mode, a decrypted case-log in Bat Mode.
+   THE VIGIL MANOR JOURNAL — every intercepted thought and debrief, kept.
+   A leather-bound ledger in Day Self, a decrypted case-log in Bat Mode.
    ═══════════════════════════════════════════════════════════════════ */
 import { useState } from 'react'
 import { motion } from 'framer-motion'
@@ -14,7 +14,7 @@ const fmt = (ts) => {
   return `${d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })} · ${d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`
 }
 
-export default function WayneJournal() {
+export default function Journal() {
   const journal = useStore((s) => s.journal)
   const addJournal = useStore((s) => s.addJournal)
   const mode = useStore((s) => s.mode)
@@ -27,23 +27,23 @@ export default function WayneJournal() {
     setText('')
   }
 
-  const wayne = mode === 'day'
+  const daySelf = mode === 'day'
 
   return (
     <Panel
       label="The Journal"
-      title="Wayne Manor Journal"
-      instruction={wayne ? 'PRIVATE LEDGER · BY HAND' : 'DECRYPTED CASE-LOG'}
+      title="Vigil Manor Journal"
+      instruction={daySelf ? 'PRIVATE LEDGER · BY HAND' : 'DECRYPTED CASE-LOG'}
       right={`${journal.length} ENTRIES`}
       className="col-span-12 lg:col-span-6"
-      accent={wayne ? '#b08d57' : '#D62516'}
+      accent={daySelf ? '#b08d57' : '#D62516'}
     >
       <form onSubmit={submit} className="mb-3 flex items-center gap-2">
-        <Feather className="h-5 w-5 shrink-0" style={{ color: wayne ? '#b08d57' : '#D62516' }} />
+        <Feather className="h-5 w-5 shrink-0" style={{ color: daySelf ? '#b08d57' : '#D62516' }} />
         <input
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder={wayne ? 'Dear diary…' : 'Log an observation…'}
+          placeholder={daySelf ? 'Dear diary…' : 'Log an observation…'}
           className="field h-10 flex-1"
         />
         <button type="submit" className="btn-gold h-10 text-[13px]">WRITE</button>
@@ -52,14 +52,14 @@ export default function WayneJournal() {
       <div
         className="max-h-[360px] space-y-2.5 overflow-y-auto rounded-lg p-3"
         style={
-          wayne
+          daySelf
             ? { background: 'linear-gradient(160deg,#efe7d2,#e6dcc2)', boxShadow: 'inset 0 2px 12px rgba(90,70,40,0.25)' }
             : { background: 'rgba(20,6,5,0.6)', border: '1px solid #5a100b' }
         }
       >
         {journal.length === 0 ? (
-          <p className="py-8 text-center font-serif text-[14px] italic" style={{ color: wayne ? '#9a7b4a' : '#9c5248' }}>
-            {wayne ? 'The pages are blank, Master Wayne.' : 'No intercepts logged.'}
+          <p className="py-8 text-center font-serif text-[14px] italic" style={{ color: daySelf ? '#9a7b4a' : '#9c5248' }}>
+            {daySelf ? 'The pages are blank, friend.' : 'No intercepts logged.'}
           </p>
         ) : (
           journal.map((e) => {
@@ -69,18 +69,18 @@ export default function WayneJournal() {
                 key={e.id}
                 initial={{ opacity: 0, x: -10 }}
                 animate={{ opacity: 1, x: 0 }}
-                className={wayne ? 'border-b border-[#cbb98e] pb-2' : 'border-l-2 pl-3'}
-                style={!wayne ? { borderColor: meta.color } : undefined}
+                className={daySelf ? 'border-b border-[#cbb98e] pb-2' : 'border-l-2 pl-3'}
+                style={!daySelf ? { borderColor: meta.color } : undefined}
               >
                 <div className="mb-0.5 flex items-center justify-between">
-                  <span className="font-display text-[9px] tracking-[0.2em]" style={{ color: wayne ? '#9a7b4a' : meta.color }}>
+                  <span className="font-display text-[9px] tracking-[0.2em]" style={{ color: daySelf ? '#9a7b4a' : meta.color }}>
                     {meta.label}
                   </span>
-                  <span className="font-mono text-[9px]" style={{ color: wayne ? '#9a7b4a' : '#9c5248' }}>{fmt(e.at)}</span>
+                  <span className="font-mono text-[9px]" style={{ color: daySelf ? '#9a7b4a' : '#9c5248' }}>{fmt(e.at)}</span>
                 </div>
                 <p
-                  className={wayne ? 'font-serif text-[15px] italic leading-snug' : 'font-mono text-[13px] leading-snug'}
-                  style={{ color: wayne ? '#3a2f1c' : '#dbe6e9' }}
+                  className={daySelf ? 'font-serif text-[15px] italic leading-snug' : 'font-mono text-[13px] leading-snug'}
+                  style={{ color: daySelf ? '#3a2f1c' : '#dbe6e9' }}
                 >
                   {e.text}
                 </p>
@@ -90,7 +90,7 @@ export default function WayneJournal() {
         )}
       </div>
       <div className="mt-2 flex items-center gap-1.5 font-display text-[9px] tracking-[0.2em] text-ash">
-        <BookOpen className="h-3.5 w-3.5" /> {wayne ? 'WAYNE MANOR · STUDY' : 'BATCOMPUTER · ARCHIVE'}
+        <BookOpen className="h-3.5 w-3.5" /> {daySelf ? 'VIGIL MANOR · STUDY' : 'ARCHIVE · ARCHIVE'}
       </div>
     </Panel>
   )

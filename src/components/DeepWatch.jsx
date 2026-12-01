@@ -1,5 +1,5 @@
-/* Detective Vision — the world fades out. A 90-minute flow-state crucible.
-   Tab away or abort early → focus breaks → Joker Chaos penalty.
+/* Deep Watch — the world fades out. A 90-minute flow-state crucible.
+   Tab away or abort early → focus breaks → Entropy penalty.
    Survive the full session → bounty, and the task is neutralised. */
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
@@ -14,7 +14,7 @@ const fmt = (ms) => {
   return `${String(m).padStart(2, '0')}:${String(ss).padStart(2, '0')}`
 }
 
-export default function DetectiveVision() {
+export default function DeepWatch() {
   const focus = useStore((s) => s.focus)
   const task = useStore((s) => (focus ? s.tasks.find((t) => t.id === focus.taskId) : null))
   const completeFocus = useStore((s) => s.completeFocus)
@@ -50,8 +50,8 @@ export default function DetectiveVision() {
     return () => clearInterval(t)
   }, [active, focus, completeFocus])
 
-  // Page Visibility — leaving the tab breaks focus ONLY under Arkham (strict)
-  // rules. Oracle (background) mode lets the timer run while you work elsewhere.
+  // Page Visibility — leaving the tab breaks focus ONLY under the Ward (strict)
+  // rules. The Keeper (background) mode lets the timer run while you work elsewhere.
   useEffect(() => {
     if (!active || !focus?.strict) return
     const onHide = () => {
@@ -100,7 +100,7 @@ export default function DetectiveVision() {
             className="relative z-10 flex flex-col items-center"
           >
             <div className="mb-4 flex items-center gap-2 font-display text-[12px] tracking-[0.4em]" style={{ color: '#5aaae6' }}>
-              <Eye size={16} /> DETECTIVE VISION ENGAGED
+              <Eye size={16} /> DEEP WATCH ENGAGED
             </div>
 
             <div
@@ -136,7 +136,7 @@ export default function DetectiveVision() {
                 </button>
               ) : (
                 <div className="flex items-center gap-3">
-                  <span className="font-serif text-[13px] italic text-blood">Abort? The Joker is watching.</span>
+                  <span className="font-serif text-[13px] italic text-blood">Abort? Entropy is watching.</span>
                   <button onClick={abort} className="bg-blood px-3 py-1.5 font-display text-[11px] tracking-[0.2em] text-bone">
                     ABANDON
                   </button>

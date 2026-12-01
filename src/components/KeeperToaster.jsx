@@ -1,4 +1,4 @@
-/* Oracle comms — the on-screen half of the single alert queue (see
+/* the Keeper comms — the on-screen half of the single alert queue (see
    pushToast in the store). Exactly one message is shown at a time: the head
    of the queue. It leaves after TOAST_MS (or on ×), and the next one in
    priority order takes its place. */
@@ -10,12 +10,12 @@ import { TOAST_MS } from '../constants'
 
 const TONES = {
   gold: { border: 'border-gold/70', label: 'text-gold', icon: Bell, glow: 'shadow-gold' },
-  blood: { border: 'border-blood/70', label: 'text-blood', icon: ShieldAlert, glow: 'shadow-arkham' },
+  blood: { border: 'border-blood/70', label: 'text-blood', icon: ShieldAlert, glow: 'shadow-critical' },
   chaos: { border: 'border-chaos/70', label: 'text-chaos', icon: Coins, glow: '' },
   hud: { border: 'border-hud/70', label: 'text-hud', icon: Radio, glow: '' },
 }
 
-export default function AlfredToaster() {
+export default function KeeperToaster() {
   const head = useStore((s) => s.toasts[0])
   const waiting = useStore((s) => Math.max(0, s.toasts.length - 1))
   const dismiss = useStore((s) => s.dismissToast)

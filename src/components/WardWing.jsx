@@ -1,12 +1,12 @@
-/* The Arkham Wing — personify your failures. Tag each fallen mission with
-   the Rogue responsible; the Batcomputer tracks who defeats you most. */
+/* The Ward — personify your failures. Tag each fallen mission with
+   the Rogue responsible; the Archive tracks who defeats you most. */
 import { useState } from 'react'
 import { motion } from 'framer-motion'
 import { useStore, dominantRogue, untaggedFailures } from '../store'
 import { ROGUES, ROGUE_ORDER } from '../constants'
 import { findGoal, failureLink } from '../lib/goals'
 
-export default function ArkhamWing() {
+export default function WardWing() {
   const closed = useStore((s) => s.closedTasks)
   const rogueStats = useStore((s) => s.rogueStats)
   const tagFailure = useStore((s) => s.tagFailure)
@@ -22,7 +22,7 @@ export default function ArkhamWing() {
     <div className="mt-5 border-t border-rule pt-4">
       <div className="mb-3 flex items-baseline justify-between">
         <h3 className="font-serif text-[18px] italic text-bone">
-          The <span className="text-blood">Arkham Wing</span>
+          The <span className="text-blood">The Ward</span>
         </h3>
         <span className="font-display text-[10px] tracking-[0.25em] text-ash">
           {total} INMATES PROFILED

@@ -3,14 +3,14 @@ import { useStore } from '../store'
 import { THREAT, SECTORS } from '../constants'
 import Panel from './Panel'
 
-export default function BatSignal() {
+export default function Beacon() {
   const signal = useStore((s) => s.signal)
   const tasks = useStore((s) => s.tasks)
   const task = signal ? tasks.find((t) => t.id === signal.taskId) : null
 
   return (
     <Panel
-      label="XI · The Bat-Signal"
+      label="XI · The Beacon"
       title={<>The <em className="not-italic font-light text-bone-dim">Signal</em></>}
       className="col-span-12 lg:col-span-4"
     >

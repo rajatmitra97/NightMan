@@ -46,7 +46,7 @@ export default function AlibiModal({ task, onClose }) {
             </div>
             <p className="mb-4 font-mono text-[12px] text-bone-dim">
               The case <span className="text-blood line-through">{task.title}</span> went critically
-              overdue. Master Wayne cannot be seen to fail. A statement is required.
+              overdue. friend cannot be seen to fail. A statement is required.
             </p>
 
             <div className="relative mb-5 border border-rule bg-void/60 p-4">

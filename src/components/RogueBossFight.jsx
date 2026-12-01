@@ -19,7 +19,7 @@ export default function RogueBossFight() {
 
   if (!boss) {
     return (
-      <Panel label="Arkham" title="Boss Fight" instruction="STAND BY: SYNCING THREAT FEED" className="col-span-12" accent="#D62516">
+      <Panel label="The Ward" title="Boss Fight" instruction="STAND BY: SYNCING THREAT FEED" className="col-span-12" accent="#D62516">
         <p className="py-8 text-center font-serif text-[14px] italic text-ash-dim">Triangulating this week's escapee…</p>
       </Panel>
     )
@@ -30,7 +30,7 @@ export default function RogueBossFight() {
 
   return (
     <Panel
-      label="Arkham"
+      label="The Ward"
       title="This Week's Escapee"
       instruction="WEEKLY TARGET: DEPLETE BEFORE SUNDAY"
       right={`+${Math.round(bossBuffs * BOSS_BUFF_STEP * 100)}% PERMA-XP`}
@@ -93,7 +93,7 @@ export default function RogueBossFight() {
 
           {scars.length > 0 && (
             <div className="mt-3 font-display text-[10px] tracking-[0.18em] text-blood">
-              ✖ {scars.length} ESCAPED · GOTHAM SCARRED
+              ✖ {scars.length} ESCAPED · ASHMOOR SCARRED
             </div>
           )}
         </div>

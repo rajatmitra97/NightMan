@@ -1,8 +1,8 @@
 /* ═══════════════════════════════════════════════════════════════════
-   GCPD DISPATCH GRID — the Weekly Patrol Schedule. The new heart of the OS.
+   THE WATCH GRID — the Weekly Patrol Schedule. The new heart of the OS.
    Mon→Sun across, the patrol window down. Drop open cases onto time slots;
    blocks are colour-coded by threat. The live slot glows rust and a laser
-   sweeps the active hour. Alfred: chronological patrol mapping online, sir.
+   sweeps the active hour. The Keeper: chronological patrol mapping online.
    ═══════════════════════════════════════════════════════════════════ */
 import { useEffect, useMemo, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
@@ -28,7 +28,7 @@ export default function DispatchGrid() {
   const [gran, setGran] = useState(60) // minutes per block
   const [picking, setPicking] = useState(null) // { wd, mins } awaiting a task
   const [failingKey, setFailingKey] = useState(null) // jagged-strike target slot
-  const [whisper, setWhisper] = useState(null) // { key, task, subs } Oracle hover preview
+  const [whisper, setWhisper] = useState(null) // { key, task, subs } the Keeper hover preview
 
   // play the jagged red strike, THEN persist the failure on the slot
   const doFail = (wd, mins) => {
@@ -65,7 +65,7 @@ export default function DispatchGrid() {
 
   return (
     <Panel
-      label="II · GCPD Dispatch"
+      label="II · WATCH Dispatch"
       title="Weekly Patrol Schedule"
       instruction="DEPLOYMENT GRID: ASSIGN PATROL WINDOWS"
       right={
@@ -166,8 +166,8 @@ export default function DispatchGrid() {
                             initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.85 }}
                             onMouseEnter={() => { setHovered(task.id); setWhisper({ key, task, subs: (goals.find((g) => g.id === task.goalId)?.milestones) || [] }) }}
                             onMouseLeave={() => { setHovered(null); setWhisper((w) => (w && w.key === key ? null : w)) }}
-                            className={`group relative flex h-full w-full items-center gap-1 rounded px-1.5 py-1 ${task.lazarusScar ? 'ring-1 ring-[#39ff14]' : ''}`}
-                            style={{ background: `${meta.color}22`, borderLeft: `3px solid ${task.lazarusScar ? '#39ff14' : meta.color}`, boxShadow: task.lazarusScar ? '0 0 12px -4px #39ff14' : undefined }}
+                            className={`group relative flex h-full w-full items-center gap-1 rounded px-1.5 py-1 ${task.dawnScar ? 'ring-1 ring-[#39ff14]' : ''}`}
+                            style={{ background: `${meta.color}22`, borderLeft: `3px solid ${task.dawnScar ? '#39ff14' : meta.color}`, boxShadow: task.dawnScar ? '0 0 12px -4px #39ff14' : undefined }}
                           >
                             <div className="relative min-w-0 flex-1">
                               <span className={`block truncate font-mono text-[12px] leading-tight ${failingKey === key ? 'text-blood' : 'text-bone'}`}>{task.title}</span>
@@ -179,7 +179,7 @@ export default function DispatchGrid() {
                               )}
                             </div>
                             <button onClick={() => resolveDone(d.wd, mins)} title="Complete" className="flex h-7 w-7 shrink-0 items-center justify-center rounded border border-acid/50 text-acid transition hover:bg-acid/15"><Check className="h-4 w-4" /></button>
-                            <button onClick={() => doFail(d.wd, mins)} title="Fail — Joker Chaos" className="flex h-7 w-7 shrink-0 items-center justify-center rounded border border-blood/50 text-blood transition hover:bg-blood/15"><X className="h-4 w-4" /></button>
+                            <button onClick={() => doFail(d.wd, mins)} title="Fail — Entropy" className="flex h-7 w-7 shrink-0 items-center justify-center rounded border border-blood/50 text-blood transition hover:bg-blood/15"><X className="h-4 w-4" /></button>
                             <button onClick={() => clearSlot(d.wd, mins)} title="Remove (back to backlog)" className="flex h-7 w-7 shrink-0 items-center justify-center rounded border border-rule text-ash transition hover:text-bone"><Trash2 className="h-3.5 w-3.5" /></button>
                           </motion.div>
                         ) : (
@@ -197,7 +197,7 @@ export default function DispatchGrid() {
         </div>
       </div>
 
-      {/* Directive 6 — The Oracle Whisper: dim the room, float the dossier */}
+      {/* Directive 6 — The Keeper Whisper: dim the room, float the dossier */}
       <AnimatePresence>
         {whisper && (
           <>
@@ -207,7 +207,7 @@ export default function DispatchGrid() {
               className="glass hud-corners pointer-events-none fixed bottom-6 left-1/2 z-[6700] w-[320px] -translate-x-1/2 p-3"
               style={{ borderColor: 'rgba(214,37,22,0.5)' }}
             >
-              <div className="mb-1 font-display text-[10px] tracking-[0.25em] text-gotham-slate">// ORACLE WHISPER</div>
+              <div className="mb-1 font-display text-[10px] tracking-[0.25em] text-night-slate">// KEEPER WHISPER</div>
               <div className="font-tech text-[16px] font-medium text-bone">{whisper.task.title}</div>
               <div className="mt-0.5 font-display text-[10px] tracking-[0.14em]" style={{ color: SECTORS[whisper.task.sector]?.accent }}>
                 {SECTORS[whisper.task.sector]?.name?.toUpperCase()} · {THREAT[whisper.task.threat].tag}

@@ -1,8 +1,8 @@
 /* ═══════════════════════════════════════════════════════════════════
-   ORACLE'S WIRETAP — frictionless brain-dump. A floating intercept bar
+   KEEPER'S WIRETAP — frictionless brain-dump. A floating intercept bar
    pinned bottom-left, always reachable. Raw thoughts land in the Wiretap
-   Backlog as "intel" — not yet cases — to be processed at the Batcomputer.
-   Oracle: I'm logging everything. Process it when you're at the cave.
+   Backlog as "intel" — not yet cases — to be processed at the Archive.
+   The Keeper: I'm logging everything. Process it when you're at the cave.
    ═══════════════════════════════════════════════════════════════════ */
 import { useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
@@ -25,7 +25,7 @@ export default function Wiretap() {
     e.preventDefault()
     if (!text.trim()) return
     addWiretap(text) // stays in the backlog for processing into a case…
-    addJournal(text, 'thought') // …and is filed to the Wayne Journal (Directive 6)
+    addJournal(text, 'thought') // …and is filed to the Journal (Directive 6)
     setText('')
   }
 

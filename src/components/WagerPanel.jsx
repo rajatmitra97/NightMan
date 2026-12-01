@@ -1,6 +1,6 @@
 /* ═══════════════════════════════════════════════════════════════════
-   HARVEY'S DEAL — replaces the Two-Face coin flip.
-   When a 7-night streak shatters, Harvey doesn't flip a coin: he offers a
+   THE WAGER — replaces the Wager coin flip.
+   When a 7-night streak shatters, the Wager doesn't flip a coin: he offers a
    choice. Take the scar now, or bet tonight on it — close the target
    number of cases and walk away clean, miss and pay double. Unanswered by
    the next night, he takes the scar himself. While a bet is live, a small
@@ -8,13 +8,13 @@
    ═══════════════════════════════════════════════════════════════════ */
 import { AnimatePresence, motion } from 'framer-motion'
 import { useStore, todayKey } from '../store'
-import { HARVEY_DEAL } from '../constants'
+import { WAGER } from '../constants'
 
-export default function HarveyDeal() {
+export default function WagerPanel() {
   const deal = useStore((s) => s.wager)
   const closedTonight = useStore((s) => s.completionLog.find((d) => d.date === todayKey())?.count || 0)
   const acceptScar = useStore((s) => s.acceptScar)
-  const takeDeal = useStore((s) => s.takeHarveyDeal)
+  const takeDeal = useStore((s) => s.takeWager)
 
   const offered = deal?.state === 'offered'
   const betLive = deal?.state === 'accepted' && deal.date === todayKey()
@@ -36,7 +36,7 @@ export default function HarveyDeal() {
               className="glass hud-corners relative z-10 w-full max-w-lg p-6"
               style={{ borderColor: 'rgba(138,43,226,0.5)' }}
             >
-              <div className="mb-1 font-display text-[13px] font-semibold tracking-[0.4em] text-chaos">HARVEY'S DEAL</div>
+              <div className="mb-1 font-display text-[13px] font-semibold tracking-[0.4em] text-chaos">THE WAGER</div>
               <p className="mb-5 font-serif text-[17px] italic leading-relaxed text-bone">
                 “A seven-night streak, broken. I don't flip for men like you anymore. You choose.”
               </p>
@@ -47,7 +47,7 @@ export default function HarveyDeal() {
                 >
                   <div className="font-display text-[14px] font-semibold tracking-[0.1em] text-bone">TAKE THE SCAR</div>
                   <div className="mt-1 font-mono text-[12px] text-bone-dim">
-                    −{HARVEY_DEAL.scarXp} XP and −{HARVEY_DEAL.scarCoins} WC now. Start clean tonight.
+                    −{WAGER.scarXp} XP and −{WAGER.scarCoins} MK now. Start clean tonight.
                   </div>
                 </button>
                 <button
@@ -56,12 +56,12 @@ export default function HarveyDeal() {
                 >
                   <div className="font-display text-[14px] font-semibold tracking-[0.1em] text-chaos">DOUBLE OR NOTHING</div>
                   <div className="mt-1 font-mono text-[12px] text-bone-dim">
-                    Close {HARVEY_DEAL.target} cases tonight and lose nothing. Miss, and pay −{HARVEY_DEAL.scarXp * 2} XP, −{HARVEY_DEAL.scarCoins * 2} WC.
+                    Close {WAGER.target} cases tonight and lose nothing. Miss, and pay −{WAGER.scarXp * 2} XP, −{WAGER.scarCoins * 2} MK.
                   </div>
                 </button>
               </div>
               <p className="mt-4 font-serif text-[12.5px] italic text-ash">
-                No answer by the next night, and Harvey takes the scar himself.
+                No answer by the next night, and the Wager takes the scar himself.
               </p>
             </motion.div>
           </motion.div>
@@ -71,9 +71,9 @@ export default function HarveyDeal() {
       {/* live bet tracker */}
       {betLive && (
         <div className="glass fixed bottom-3 right-4 z-[6100] flex items-center gap-2 px-3 py-2" style={{ borderColor: 'rgba(138,43,226,0.5)' }}>
-          <span className="font-display text-[10px] tracking-[0.25em] text-chaos">HARVEY'S DEAL</span>
+          <span className="font-display text-[10px] tracking-[0.25em] text-chaos">THE WAGER</span>
           <span className="font-display text-[15px] font-bold text-bone">
-            {Math.min(closedTonight, HARVEY_DEAL.target)}/{HARVEY_DEAL.target}
+            {Math.min(closedTonight, WAGER.target)}/{WAGER.target}
           </span>
           <span className="font-mono text-[11px] text-ash">closed tonight</span>
         </div>

@@ -2,13 +2,13 @@
    THE CRITICAL INTERROGATION — end-of-day reckoning.
    Fires at 23:30 (or when shutting down with unresolved failures). A
    stark, spotlit box: "You failed X today. Why?" Writing the debrief
-   halves the Joker Chaos and files it to the Wayne Journal.
+   halves Entropy and files it to the Journal.
    ═══════════════════════════════════════════════════════════════════ */
 import { useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useStore } from '../store'
 
-export default function ArkhamInterrogation({ open, failCount, onClose }) {
+export default function WardDebrief({ open, failCount, onClose }) {
   const submit = useStore((s) => s.submitInterrogation)
   const dismiss = useStore((s) => s.dismissInterrogation)
   const [text, setText] = useState('')

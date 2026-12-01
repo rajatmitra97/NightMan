@@ -2,24 +2,24 @@ import { useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
 import { Skull } from 'lucide-react'
 import { useStore, dominantRogue } from '../store'
-import { RAS_GENERIC, RAS_PRAISE, RAS_ROGUE } from '../constants'
+import { SHADOW_GENERIC, SHADOW_PRAISE, SHADOW_ROGUE } from '../constants'
 import Panel from './Panel'
 
-export default function RasPanel() {
+export default function ShadowPanel() {
   const streak = useStore((s) => s.streak)
   const failed = useStore((s) => s.failedCount)
   const open = useStore((s) => s.tasks.filter((t) => !t.done).length)
   const rogueStats = useStore((s) => s.rogueStats)
   const boss = dominantRogue(rogueStats)
 
-  // Ra's praises a strong streak, otherwise mocks — sharper with idle/failure,
-  // and personal once a nemesis emerges in the Arkham Wing.
+  // the Shadow praises a strong streak, otherwise mocks — sharper with idle/failure,
+  // and personal once a nemesis emerges in the Ward.
   const pool = useMemo(() => {
-    if (streak >= 3) return RAS_PRAISE
-    const lines = [...RAS_GENERIC]
+    if (streak >= 3) return SHADOW_PRAISE
+    const lines = [...SHADOW_GENERIC]
     if (open >= 3) lines.push(`You hold ${open} open cases. A man with a list is not a man.`)
-    if (failed > 0) lines.push(`You have failed ${failed} times. I am keeping count. So is Gotham.`)
-    if (boss) lines.unshift(RAS_ROGUE[boss], RAS_ROGUE[boss]) // weight the nemesis line
+    if (failed > 0) lines.push(`You have failed ${failed} times. I am keeping count. So is Ashmoor.`)
+    if (boss) lines.unshift(SHADOW_ROGUE[boss], SHADOW_ROGUE[boss]) // weight the nemesis line
     return lines
   }, [streak, open, failed, boss])
 
@@ -29,8 +29,8 @@ export default function RasPanel() {
 
   return (
     <Panel
-      label="VII · The Demon's Head"
-      title={<>Ra's <em className="not-italic font-light text-bone-dim">al Ghul</em></>}
+      label="VII · The Voice That Doubts"
+      title={<>The Shadow</>}
       className="col-span-12 lg:col-span-6"
       accent="#8a2be2"
     >
@@ -39,7 +39,7 @@ export default function RasPanel() {
           <Skull size={22} />
         </div>
         <div>
-          <div className="font-serif text-[14px] italic text-chaos">the Demon's Head</div>
+          <div className="font-serif text-[14px] italic text-chaos">the Voice That Doubts</div>
           <div className="font-display text-[9px] tracking-[0.3em] text-ash">SENSEI · ANTAGONIST</div>
         </div>
       </div>
@@ -53,7 +53,7 @@ export default function RasPanel() {
       >
         “{line}”
         <span className="mt-2 block font-display text-[9px] not-italic tracking-[0.3em] text-chaos">
-          — RA'S AL GHUL
+          — THE SHADOW
         </span>
       </motion.div>
 

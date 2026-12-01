@@ -23,6 +23,8 @@ export const ID_MAPS = {
 export const STATE_KEYS = { harveyDeal: 'wager', lazarus: 'dawn' }
 // completionLog entry fields that were renamed
 export const LOG_FIELDS = { arkham: 'critical' }
+// biometrics fields that were renamed
+export const BIOMETRIC_FIELDS = { bacta: 'recovery' }
 // the signature older backup files carry
 export const LEGACY_SIGNATURE = 'WAYNE-OS-DKP'
 // display names stored on the boss and its scars, by new id

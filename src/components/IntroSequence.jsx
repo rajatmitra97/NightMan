@@ -1,9 +1,9 @@
 /* ═══════════════════════════════════════════════════════════════════
    THE CORTICAL SYNC — "Mind of the Bat" boot sequence.
-   Beats: the cowl bleeds out of Vantablack → a HUD locks on and the
+   Beats: the mask bleeds out of Vantablack → a HUD locks on and the
    neural bridge syncs → the camera PLUNGES through the eye down a synaptic
    warp tunnel → a white impact flash → the OS blooms up from inside his mind.
-   Alfred: initiating neural bridge to Master Bruce's cerebral cortex…
+   The Keeper: initiating neural bridge to Master you's cerebral cortex…
 
    ⚠ Easing note: Framer/CSS cubic-bezier X control points MUST be in [0,1].
    The earlier curve [0.6,0.01,-0.05,0.9] had a negative X (-0.05) and threw
@@ -17,12 +17,12 @@ import { motion } from 'framer-motion'
 const DIVE_EASE = [0.83, 0, 0.17, 1]
 const EMERGE_EASE = [0.16, 1, 0.3, 1] // easeOutExpo
 
-const SYNC_HOLD = 2100 // cowl emerge + neural sync + held breath
+const SYNC_HOLD = 2100 // mask emerge + neural sync + held breath
 const DIVE_MS = 1600 // the plunge into the eye
 
 // Transform-origin pinned to the eye line. Percentages → responsive everywhere.
 const EYE_ORIGIN = '50% 38%'
-const HEAD_SRC = `${import.meta.env.BASE_URL}assets/batman-head.webp`
+const HEAD_SRC = `${import.meta.env.BASE_URL}assets/emblem.webp`
 
 export default function IntroSequence({ onReveal, onComplete }) {
   const [phase, setPhase] = useState('sync') // 'sync' | 'dive'
@@ -116,7 +116,7 @@ export default function IntroSequence({ onReveal, onComplete }) {
         transition={{ duration: DIVE_MS / 1000, ease: DIVE_EASE }}
       />
 
-      {/* 2 · The cowl — emerges, breathes, then the camera PLUNGES into the eye */}
+      {/* 2 · The mask — emerges, breathes, then the camera PLUNGES into the eye */}
       <motion.div
         className="relative flex h-full w-full items-center justify-center"
         style={{ transformOrigin: EYE_ORIGIN, willChange: 'transform, opacity, filter' }}
@@ -133,7 +133,7 @@ export default function IntroSequence({ onReveal, onComplete }) {
         }
         onAnimationComplete={() => diving && finish()}
       >
-        {/* living glow behind the cowl */}
+        {/* living glow behind the mask */}
         <motion.div
           className="pointer-events-none absolute h-[55vh] w-[55vh] rounded-full"
           style={{ background: 'radial-gradient(circle, rgba(214,37,22,0.18), transparent 65%)' }}
@@ -141,7 +141,7 @@ export default function IntroSequence({ onReveal, onComplete }) {
           transition={{ duration: diving ? DIVE_MS / 1000 : 3, repeat: diving ? 0 : Infinity, ease: 'easeInOut' }}
         />
         {brokenImg ? (
-          <FallbackCowl />
+          <FallbackEmblem />
         ) : (
           <img
             src={HEAD_SRC}
@@ -178,7 +178,7 @@ export default function IntroSequence({ onReveal, onComplete }) {
       />
 
       {/* 5 · CRT scanlines + flicker */}
-      <div className="batpanel-scanlines pointer-events-none absolute inset-0 opacity-40" />
+      <div className="heropanel-scanlines pointer-events-none absolute inset-0 opacity-40" />
       <motion.div
         className="pointer-events-none absolute inset-0 bg-hud/[0.025]"
         animate={{ opacity: [0.2, 0.6, 0.25, 0.7, 0.3] }}
@@ -234,8 +234,8 @@ function Reticle() {
   )
 }
 
-/* Vector cowl fallback if /assets/batman-head.webp isn't installed yet. */
-function FallbackCowl() {
+/* Vector mask fallback (the emblem art is drawn in code). */
+function FallbackEmblem() {
   return (
     <svg viewBox="0 0 200 200" className="relative h-[62vh] w-auto" style={{ filter: 'drop-shadow(0 0 50px rgba(214,37,22,0.3))' }}>
       <path

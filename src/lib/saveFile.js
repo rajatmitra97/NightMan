@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════
-   WAYNE-TECH VAULT — save-file reading and validation.
+   THE VAULT — save-file reading and validation.
    A save is never trusted blindly: it is unwrapped, checked key by key
    against the defaults, and summarised so the user can confirm before
    anything is replaced. Pure functions, no store access.
@@ -7,7 +7,7 @@
 import { SECTORS, SECTOR_ORDER, THREAT, LEVELS_PER_SECTOR, GOAL_KINDS } from '../constants'
 
 import { migrateBoard } from './goals'
-import { ID_MAPS, STATE_KEYS, LOG_FIELDS, LEGACY_SIGNATURE, BOSS_NAMES, SIDEKICK_IDS } from './legacyKeys'
+import { ID_MAPS, STATE_KEYS, LOG_FIELDS, BIOMETRIC_FIELDS, LEGACY_SIGNATURE, BOSS_NAMES, SIDEKICK_IDS } from './legacyKeys'
 
 export const SAVE_SIGNATURE = 'VIGIL'
 const SIGNATURES = [SAVE_SIGNATURE, LEGACY_SIGNATURE]
@@ -50,6 +50,7 @@ export function migrateLegacyIds(input) {
   }
   out.boss = fixBoss(out.boss)
   if (Array.isArray(out.bossScars)) out.bossScars = out.bossScars.map(fixBoss)
+  if (isObj(out.biometrics)) out.biometrics = renameKeys(BIOMETRIC_FIELDS, out.biometrics)
   if (Array.isArray(out.gadgets)) out.gadgets = out.gadgets.map((g) => remap(ID_MAPS.gadget, g))
   if (Array.isArray(out.goals))
     out.goals = out.goals.map((g) =>
@@ -162,7 +163,7 @@ export function normalizeState(input, defaults) {
   )
   // an in-flight focus session would be punished as "broken" on load
   data.focus = null
-  // v1 → v2: a pending Two-Face coin toss becomes an offer of Harvey's Deal
+  // v1 → v2: a pending the Wager coin toss becomes an offer of the Wager
   if (src.pendingTwoFace === true && 'wager' in defaults && !data.wager)
     data.wager = { state: 'offered', offeredOn: defaults.lastSeen, sector: 'mind' }
   return { data, warnings, droppedTasks }

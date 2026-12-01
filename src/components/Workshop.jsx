@@ -1,13 +1,13 @@
 /* ═══════════════════════════════════════════════════════════════════
-   LUCIUS FOX — APPLIED SCIENCES.
-   Lock Wayne Coins into 24-hour research (forces a next-day return), and
-   run the Lazarus Pit on failed cases rotting in the Graveyard.
+   THE WORKSHOP — THE WORKSHOP.
+   Lock Marks into 24-hour research (forces a next-day return), and
+   run the Second Dawn on failed cases rotting in the Graveyard.
    ═══════════════════════════════════════════════════════════════════ */
 import { useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { FlaskConical, Lock, Check, Skull } from 'lucide-react'
 import { useStore } from '../store'
-import { RESEARCH_PROJECTS, RESEARCH_HOURS, LAZARUS_REVIVE_COST, SECTORS } from '../constants'
+import { RESEARCH_PROJECTS, RESEARCH_HOURS, DAWN_REVIVE_COST, SECTORS } from '../constants'
 import Panel from './Panel'
 
 const RESEARCH_MS = RESEARCH_HOURS * 3600000
@@ -19,7 +19,7 @@ const countdown = (ms) => {
   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`
 }
 
-export default function AppliedSciences() {
+export default function Workshop() {
   const coins = useStore((s) => s.coins)
   const research = useStore((s) => s.research)
   const unlocked = useStore((s) => s.unlockedResearch)
@@ -36,10 +36,10 @@ export default function AppliedSciences() {
 
   return (
     <Panel
-      label="The Cave · R&D"
-      title="Applied Sciences"
-      instruction="LUCIUS FOX: INVEST · WAIT 24H · UNLOCK"
-      right={`${coins} WC`}
+      label="The Lair · R&D"
+      title="The Workshop"
+      instruction="THE WORKSHOP: INVEST · WAIT 24H · UNLOCK"
+      right={`${coins} MK`}
       className="col-span-12 lg:col-span-6"
       accent="#D73423"
     >
@@ -72,12 +72,12 @@ export default function AppliedSciences() {
         })}
       </div>
 
-      {/* The Lazarus Graveyard */}
+      {/* The Second Dawn Graveyard */}
       <div className="mt-5 border-t border-rule pt-4">
         <div className="mb-2 flex items-center gap-2">
           <Skull className="h-5 w-5 text-acid" />
           <h3 className="font-display text-[15px] font-semibold uppercase tracking-[0.08em] text-bone">The Graveyard</h3>
-          <span className="ml-auto font-display text-[10px] tracking-[0.2em] text-ash">LAZARUS · {LAZARUS_REVIVE_COST} WC</span>
+          <span className="ml-auto font-display text-[10px] tracking-[0.2em] text-ash">SECOND DAWN · {DAWN_REVIVE_COST} MK</span>
         </div>
         <AnimatePresence mode="popLayout">
           {graveyard.length === 0 ? (
@@ -94,9 +94,9 @@ export default function AppliedSciences() {
                   <span className="font-display text-[9px] tracking-[0.12em]" style={{ color: SECTORS[g.sector]?.accent }}>{SECTORS[g.sector]?.name?.toUpperCase()}</span>
                   <button
                     onClick={() => revive(g.id)}
-                    disabled={coins < LAZARUS_REVIVE_COST}
-                    className={`flex items-center gap-1 px-2 py-1 font-display text-[10px] tracking-[0.1em] transition ${coins >= LAZARUS_REVIVE_COST ? 'border border-acid/60 text-acid hover:bg-acid/10' : 'cursor-not-allowed border border-rule text-ash'}`}
-                    style={coins >= LAZARUS_REVIVE_COST ? { boxShadow: '0 0 12px -3px #39ff14' } : undefined}
+                    disabled={coins < DAWN_REVIVE_COST}
+                    className={`flex items-center gap-1 px-2 py-1 font-display text-[10px] tracking-[0.1em] transition ${coins >= DAWN_REVIVE_COST ? 'border border-acid/60 text-acid hover:bg-acid/10' : 'cursor-not-allowed border border-rule text-ash'}`}
+                    style={coins >= DAWN_REVIVE_COST ? { boxShadow: '0 0 12px -3px #39ff14' } : undefined}
                   >
                     ✚ REVIVE
                   </button>

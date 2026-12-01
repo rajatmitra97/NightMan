@@ -4,21 +4,21 @@ import { useStore, todayKey, getNightEndsHour } from './store'
 import { TABS } from './constants'
 import IntroSequence from './components/IntroSequence'
 import TopBar from './components/TopBar'
-import BatPanel from './components/BatPanel'
+import HeroPanel from './components/HeroPanel'
 import Sectors from './components/Sectors'
 import CaseFile from './components/CaseFile'
 import GoalsStrip from './components/GoalsStrip'
-import BatSignal from './components/BatSignal'
-import RasPanel from './components/RasPanel'
+import Beacon from './components/Beacon'
+import ShadowPanel from './components/ShadowPanel'
 import Analytics from './components/Analytics'
 import Metrics from './components/Metrics'
 import BackupPanel from './components/BackupPanel'
-import AlfredToaster from './components/AlfredToaster'
-import DetectiveVision from './components/DetectiveVision'
+import KeeperToaster from './components/KeeperToaster'
+import DeepWatch from './components/DeepWatch'
 import Armory from './components/Armory'
 import CommandConsole from './components/CommandConsole'
 import Wiretap from './components/Wiretap'
-import LongHalloweenHeatmap from './components/LongHalloweenHeatmap'
+import LongWatchHeatmap from './components/LongWatchHeatmap'
 import DispatchGrid from './components/DispatchGrid'
 import Sidebar from './components/Sidebar'
 import ContextPanel from './components/ContextPanel'
@@ -26,10 +26,10 @@ import DailyBriefing from './components/DailyBriefing'
 import RogueBossFight from './components/RogueBossFight'
 import UtilityBelt from './components/UtilityBelt'
 import GoalsTab from './components/GoalsTab'
-import WayneJournal from './components/WayneJournal'
-import AppliedSciences from './components/AppliedSciences'
-import ArkhamInterrogation from './components/ArkhamInterrogation'
-import HarveyDeal from './components/HarveyDeal'
+import Journal from './components/Journal'
+import Workshop from './components/Workshop'
+import WardDebrief from './components/WardDebrief'
+import WagerPanel from './components/WagerPanel'
 import GoalWizard from './components/GoalWizard'
 import { startSoundscape, stopSoundscape } from './lib/ambientAudio'
 import { INTERROGATION_HOUR, INTERROGATION_MIN } from './constants'
@@ -52,8 +52,8 @@ export default function App() {
   const lastFearToxin = useStore((s) => s.lastFearToxin)
 
   const [toxin, setToxin] = useState(false)
-  const [glitch, setGlitch] = useState(false) // cowl-swap screen glitch
-  const [showInterro, setShowInterro] = useState(false) // Arkham Interrogation
+  const [glitch, setGlitch] = useState(false) // mask-swap screen glitch
+  const [showInterro, setShowInterro] = useState(false) // the Debrief
 
   const today = todayKey() // the current NIGHT (local, ends at the night boundary)
   const failsToday = useMemo(
@@ -90,7 +90,7 @@ export default function App() {
   }, [])
 
   // Midnight rollover — fail overdue cases, re-arm patrol routes, and run the
-  // Arkham Mutation Protocol on anything left to rot past 24h.
+  // the Ward Mutation Protocol on anything left to rot past 24h.
   useEffect(() => {
     rolloverCheck()
     mutateOverdueTasks()
@@ -115,7 +115,7 @@ export default function App() {
     return () => clearInterval(t)
   }, [ensureBoss])
 
-  // Directive 3 — Cowl Hotkey: Ctrl/Cmd+Shift+B swaps identity with a glitch.
+  // Directive 3 — Mask Hotkey: Ctrl/Cmd+Shift+B swaps identity with a glitch.
   // Directive 8 — 'T' over a hovered task → schedule it to today's next slot.
   useEffect(() => {
     const onKey = (e) => {
@@ -154,7 +154,7 @@ export default function App() {
     }
   }, [mode, muted])
 
-  // Directive 10 — Arkham Interrogation at 23:30 if cases failed today.
+  // Directive 10 — The Debrief at 23:30 if cases failed today.
   useEffect(() => {
     const check = () => {
       const now = new Date()
@@ -191,17 +191,17 @@ export default function App() {
           )}
         </AnimatePresence>
 
-        <AlfredToaster />
+        <KeeperToaster />
         <CommandConsole />
         <Wiretap />
-        <DetectiveVision />
+        <DeepWatch />
         <DailyBriefing />
         <UtilityBelt />
-        <ArkhamInterrogation open={showInterro} failCount={failsToday} onClose={() => setShowInterro(false)} />
-        <HarveyDeal />
+        <WardDebrief open={showInterro} failCount={failsToday} onClose={() => setShowInterro(false)} />
+        <WagerPanel />
         <GoalWizard />
 
-        {/* Cowl-swap glitch flash (Directive 3) */}
+        {/* Mask-swap glitch flash (Directive 3) */}
         {glitch && (
           <motion.div
             className="pointer-events-none fixed inset-0 z-[9600]"
@@ -235,8 +235,8 @@ export default function App() {
                     {/* the next case is on the first screen: cases first, schedule after */}
                     <GoalsStrip />
                     <CaseFile />
-                    <BatSignal />
-                    <BatPanel />
+                    <Beacon />
+                    <HeroPanel />
                     <DispatchGrid />
                   </>
                 )}
@@ -247,7 +247,7 @@ export default function App() {
                   <>
                     <Sectors />
                     <Armory />
-                    <AppliedSciences />
+                    <Workshop />
                     <BackupPanel />
                     <Metrics />
                   </>
@@ -256,24 +256,24 @@ export default function App() {
                 {activeTab === 'archive' && (
                   <>
                     <Analytics />
-                    <WayneJournal />
-                    <LongHalloweenHeatmap />
+                    <Journal />
+                    <LongWatchHeatmap />
                   </>
                 )}
 
                 {activeTab === 'ward' && (
                   <>
                     <RogueBossFight />
-                    <RasPanel />
+                    <ShadowPanel />
                   </>
                 )}
 
               </main>
 
               <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-rule px-6 py-4 font-display text-[10px] uppercase tracking-[0.3em] text-ash-dim md:px-8">
-                <span>WAYNE OS · DARK KNIGHT PROTOCOL · V7</span>
+                <span>VIGIL</span>
                 <em className="font-serif text-[11px] normal-case italic tracking-normal text-ash">
-                  “It's not who you are underneath, but what you do, that defines you.”
+                  Become who you're training to be.
                 </em>
                 <span>MMXXVI</span>
               </footer>

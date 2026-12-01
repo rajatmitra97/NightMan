@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════
-   BatPanel — the cinematic centerpiece of the OS.
+   HeroPanel — the cinematic centerpiece of the OS.
    Three parallax layers (Empire / Machine / Body) whose imagery swaps
    as you climb tiers 1–5. Subtle 3D mouse-tracking via Framer Motion
    motion values; dramatic AnimatePresence swap on level-up; CRT scanlines.
@@ -78,7 +78,7 @@ function ParallaxLayer({ src, level, x, y, scale, z, label, accent, slideFrom, f
   )
 }
 
-export default function BatPanel() {
+export default function HeroPanel() {
   const ref = useRef(null)
   // select the stable sectors reference, then derive tiers locally — avoids
   // re-rendering on unrelated store changes (toasts, focus, etc.).
@@ -156,10 +156,10 @@ export default function BatPanel() {
         <div className="pointer-events-none absolute inset-0 z-30 shadow-[inset_0_0_120px_40px_rgba(2,2,4,0.95)]" />
 
         {/* CRT scanlines + flicker */}
-        <div className="batpanel-scanlines pointer-events-none absolute inset-0 z-40" />
+        <div className="heropanel-scanlines pointer-events-none absolute inset-0 z-40" />
         <div className="pointer-events-none absolute inset-0 z-40 animate-flicker bg-[radial-gradient(ellipse_at_50%_0%,rgba(120,160,255,0.05),transparent_55%)]" />
 
-        {/* PROTAGONIST identity — BatPanel is now the sole protagonist panel */}
+        {/* PROTAGONIST identity — HeroPanel is now the sole protagonist panel */}
         <div className="pointer-events-none absolute inset-x-0 top-0 z-50 flex items-start justify-between p-4">
           <div>
             <div className="font-display text-[11px] font-semibold tracking-[0.35em]" style={{ color: identity.accent }}>
@@ -177,7 +177,7 @@ export default function BatPanel() {
         {/* HUD readout */}
         <div className="pointer-events-none absolute inset-x-0 bottom-0 z-50 flex items-end justify-between p-4">
           <div className="font-display text-[11px] tracking-[0.3em] text-bone-dim">
-            WAYNE OS · LIVE COMPOSITE
+            VIGIL · LIVE COMPOSITE
           </div>
           <div className="flex gap-4">
             {[

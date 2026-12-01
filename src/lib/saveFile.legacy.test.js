@@ -17,6 +17,7 @@ const legacy = () => ({
   activeTab: 'batcomputer',
   harveyDeal: { state: 'offered', offeredOn: '2026-11-30', sector: 'mind' },
   lazarus: { scars: ['2026-10-01'] },
+  biometrics: { date: '2026-11-30', sleep: 4, soreness: 8, bacta: true },
   goals: [{ id: 'g1', title: 'Run', kind: 'ongoing', status: 'active', obstacle: { text: 'phone', cause: 'riddler' }, plans: [], milestones: [] }],
 })
 
@@ -38,6 +39,7 @@ it('maps every stored DC id and key to its new name', () => {
   expect('harveyDeal' in data).toBe(false)
   expect('lazarus' in data).toBe(false)
   expect(data.goals[0].obstacle.cause).toBe('fog')
+  expect(data.biometrics).toEqual({ date: '2026-11-30', sleep: 4, soreness: 8, recovery: true })
 })
 
 it('gives a save without an identity the default, not yet onboarded', () => {

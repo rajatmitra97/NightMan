@@ -1,12 +1,12 @@
 /* ═══════════════════════════════════════════════════════════════════
-   THE DAILY ALFRED BRIEFING — the morning ritual.
-   Fires once per calendar day. Alfred recaps yesterday, flags today's
-   top target. No coins for showing up: Wayne Coins are earned in the field.
+   THE DAILY KEEPER BRIEFING — the morning ritual.
+   Fires once per calendar day. The Keeper recaps yesterday, flags today's
+   top target. No coins for showing up: Marks are earned in the field.
    ═══════════════════════════════════════════════════════════════════ */
 import { useMemo, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useStore, sortByThreat, todayKey, shiftKey } from '../store'
-import { ALFRED_BRIEF_OPEN, THREAT } from '../constants'
+import { KEEPER_BRIEF_OPEN, THREAT } from '../constants'
 
 const asset = (p) => `${import.meta.env.BASE_URL}${p}`
 const pick = (a) => a[Math.floor(Math.random() * a.length)]
@@ -27,7 +27,7 @@ export default function DailyBriefing() {
     const yKey = shiftKey(todayKey(), -1) // last night, local
     const yEntry = log.find((d) => d.date === yKey)
     const top = sortByThreat(tasks.filter((t) => !t.done && !t.assignedTo))[0]
-    return { yesterdayCount: yEntry?.count || 0, priority: top, greeting: pick(ALFRED_BRIEF_OPEN) }
+    return { yesterdayCount: yEntry?.count || 0, priority: top, greeting: pick(KEEPER_BRIEF_OPEN) }
   }, [log, tasks])
 
   const accept = () => { markBriefed(); setDismissed(true) }
@@ -48,16 +48,16 @@ export default function DailyBriefing() {
             className="glass hud-corners relative z-10 w-full max-w-lg overflow-hidden p-0"
           >
             <div className="flex items-center gap-4 border-b border-rule px-6 py-5">
-              {/* PNG: Alfred portrait → /public/assets/alfred-avatar.png */}
+              {/* the Keeper → /public/assets/keeper.webp */}
               <div className="h-16 w-16 shrink-0 overflow-hidden rounded-full border-2 border-gold/60 bg-void-card">
                 {brokenImg ? (
                   <div className="flex h-full w-full items-center justify-center font-serif text-2xl italic text-gold">A</div>
                 ) : (
-                  <img src={asset('assets/alfred-avatar.png')} alt="Alfred" onError={() => setBrokenImg(true)} className="h-full w-full object-cover" />
+                  <img src={asset('assets/keeper.webp')} alt="The Keeper" onError={() => setBrokenImg(true)} className="h-full w-full object-cover" />
                 )}
               </div>
               <div>
-                <div className="font-display text-[11px] tracking-[0.3em] text-gold">ALFRED PENNYWORTH</div>
+                <div className="font-display text-[11px] tracking-[0.3em] text-gold">THE KEEPER</div>
                 <div className="font-serif text-[20px] italic text-bone">The Daily Briefing</div>
               </div>
             </div>
@@ -86,7 +86,7 @@ export default function DailyBriefing() {
                     </span>
                   </div>
                 ) : (
-                  <span className="font-serif text-[14px] italic text-ash">A clean board, sir. Define a new objective.</span>
+                  <span className="font-serif text-[14px] italic text-ash">A clean board. Define a new objective.</span>
                 )}
               </div>
             </div>

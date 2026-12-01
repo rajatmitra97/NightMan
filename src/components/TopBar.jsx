@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Bell, BellOff, Coins, Volume2, VolumeX } from 'lucide-react'
 import { useStore } from '../store'
-import CowlToggle from './CowlToggle'
+import MaskToggle from './MaskToggle'
 
 export default function TopBar() {
   const [now, setNow] = useState(new Date())
@@ -24,20 +24,20 @@ export default function TopBar() {
     <header className="grid grid-cols-[1fr_auto_1fr] items-center gap-8 border-b border-rule px-6 py-4 md:px-9">
       <div>
         <div className="font-display text-[30px] font-bold tracking-[0.12em] text-bone">
-          WAYNE<span className="text-hud">OS</span> <span className="text-gold">/ DKP</span>
+          VIGIL<span className="text-gold">.</span>
         </div>
         <div className="-mt-0.5 font-tech text-[14px] uppercase tracking-[0.18em] text-ash">
-          tactical dark knight protocol
+          become who you're training to be
         </div>
       </div>
 
-      <CowlToggle />
+      <MaskToggle />
 
       <div className="flex items-center justify-end gap-4">
         <div className="flex items-center gap-2 font-display font-bold text-gold">
           <Coins size={18} />
           <span className="text-[26px] leading-none tabular-nums">{coins}</span>
-          <span className="text-[12px] tracking-[0.2em] text-ash">WC</span>
+          <span className="text-[12px] tracking-[0.2em] text-ash">MK</span>
         </div>
         <button
           onClick={toggleMute}
@@ -50,7 +50,7 @@ export default function TopBar() {
         </button>
         <button
           onClick={requestNotify}
-          title={granted ? 'Alfred is watching' : 'Enable Alfred notifications'}
+          title={granted ? 'The Keeper is watching' : 'Enable the Keeper notifications'}
           className={`rounded border px-2 py-1.5 transition ${
             granted
               ? 'border-gold/60 text-gold'

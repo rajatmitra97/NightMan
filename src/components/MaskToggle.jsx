@@ -1,13 +1,13 @@
-/* The Cowl Toggle — heavy skeuomorphic switch enforcing the boundary
-   between Bruce Wayne (public/admin) and The Batman (deep work/violence). */
+/* The Mask Toggle — heavy skeuomorphic switch enforcing the boundary
+   between the Day Self (public/admin) and The Mask (deep work/violence). */
 import { motion } from 'framer-motion'
 import { useStore } from '../store'
 import { MODES } from '../constants'
 
-export default function CowlToggle() {
+export default function MaskToggle() {
   const mode = useStore((s) => s.mode)
   const toggle = useStore((s) => s.toggleMode)
-  const isBat = mode === 'mask'
+  const isMask = mode === 'mask'
   const m = MODES[mode]
 
   return (
@@ -17,11 +17,11 @@ export default function CowlToggle() {
         aria-label="Toggle identity"
         className="group relative h-[34px] w-[160px] overflow-hidden rounded-full border transition-colors duration-500"
         style={{
-          borderColor: isBat ? '#2a2a36' : '#d9c79a',
-          background: isBat
+          borderColor: isMask ? '#2a2a36' : '#d9c79a',
+          background: isMask
             ? 'linear-gradient(180deg,#0b0b12,#05050a)'
             : 'linear-gradient(180deg,#efe7d2,#cdbf9c)',
-          boxShadow: isBat
+          boxShadow: isMask
             ? 'inset 0 2px 6px rgba(0,0,0,0.9), 0 0 14px -6px #D62516'
             : 'inset 0 2px 6px rgba(255,255,255,0.5), 0 0 16px -6px #D73423',
         }}
@@ -29,15 +29,15 @@ export default function CowlToggle() {
         {/* track labels */}
         <span
           className="absolute left-3 top-1/2 -translate-y-1/2 font-display text-[11px] tracking-[0.15em] transition-opacity"
-          style={{ color: '#05050a', opacity: isBat ? 0 : 0.8 }}
+          style={{ color: '#05050a', opacity: isMask ? 0 : 0.8 }}
         >
-          WAYNE
+          VIGIL
         </span>
         <span
           className="absolute right-3 top-1/2 -translate-y-1/2 font-display text-[11px] tracking-[0.15em] transition-opacity"
-          style={{ color: '#D62516', opacity: isBat ? 0.9 : 0 }}
+          style={{ color: '#D62516', opacity: isMask ? 0.9 : 0 }}
         >
-          BATMAN
+          THE MASK
         </span>
 
         {/* sliding knob */}
@@ -46,15 +46,15 @@ export default function CowlToggle() {
           transition={{ type: 'spring', stiffness: 500, damping: 34 }}
           className="absolute top-1/2 flex h-[26px] w-[26px] -translate-y-1/2 items-center justify-center rounded-full text-[14px]"
           style={{
-            left: isBat ? 'calc(100% - 30px)' : '4px',
-            background: isBat
+            left: isMask ? 'calc(100% - 30px)' : '4px',
+            background: isMask
               ? 'radial-gradient(circle at 35% 30%, #2a2a36, #050509)'
               : 'radial-gradient(circle at 35% 30%, #fff8e6, #D73423)',
-            boxShadow: isBat ? '0 2px 6px rgba(0,0,0,0.8)' : '0 2px 6px rgba(0,0,0,0.4)',
-            color: isBat ? '#D62516' : '#05050a',
+            boxShadow: isMask ? '0 2px 6px rgba(0,0,0,0.8)' : '0 2px 6px rgba(0,0,0,0.4)',
+            color: isMask ? '#D62516' : '#05050a',
           }}
         >
-          {isBat ? '🦇' : '$'}
+          {isMask ? '🦇' : '$'}
         </motion.span>
       </button>
 
