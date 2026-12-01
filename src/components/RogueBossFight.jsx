@@ -38,7 +38,7 @@ export default function RogueBossFight() {
       accent={boss.color}
     >
       <div className="grid items-center gap-5 md:grid-cols-[260px_1fr]">
-        {/* silhouette — PNG: /public/assets/boss-silhouette.png (or per-boss) */}
+        {/* silhouette — PNG: /public/assets/boss-shadow.webp */}
         <div className="relative flex h-64 items-end justify-center overflow-hidden rounded-lg border border-rule bg-gradient-to-b from-void-card to-void">
           <div className="pointer-events-none absolute inset-0" style={{ background: `radial-gradient(ellipse at 50% 80%, ${boss.color}22, transparent 65%)` }} />
           <BossArt boss={boss} defeated={boss.defeated} />
@@ -117,7 +117,7 @@ function BossArt({ boss, defeated }) {
   }
   return (
     <motion.img
-      src={asset('assets/boss-silhouette.png')}
+      src={asset('assets/boss-shadow.webp')}
       alt={boss.name}
       onError={() => setBroken(true)}
       animate={{ opacity: defeated ? 0.3 : 0.92 }}

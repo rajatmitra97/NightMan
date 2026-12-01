@@ -48,8 +48,7 @@ function hitsIn(file) {
 it('no DC names ship in source, config or docs-for-users', () => {
   const files = [
     ...walk(path.join(ROOT, 'src')).filter((p) => /\.(js|jsx|css)$/.test(p) && !EXEMPT(p)),
-    // TODO(rebrand Task 6): add 'README.md' back once it is rewritten
-    ...['index.html', 'package.json', 'tailwind.config.js'].map((f) => path.join(ROOT, f)),
+    ...['index.html', 'package.json', 'tailwind.config.js', 'README.md', 'public/assets/README.txt'].map((f) => path.join(ROOT, f)),
   ].filter((p) => fs.existsSync(p))
   const hits = files.flatMap(hitsIn)
   expect(hits, hits.slice(0, 60).join('\n')).toEqual([])
