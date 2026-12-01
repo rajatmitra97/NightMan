@@ -92,6 +92,7 @@ export default function CommandConsole() {
       const load = tonightLoad(st.tasks, today, nightWeekday()).length
       if (overload(load, cap)) {
         setRealism({ load, cap })
+        st.markRealismShown() // counts as shown once displayed: at most once per night
         setRaw(''); setOvGoal(undefined)
         return // stay open to show the notice; it never blocks closing or more intake
       }

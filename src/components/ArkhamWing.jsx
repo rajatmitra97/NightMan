@@ -108,7 +108,7 @@ export default function ArkhamWing() {
               ))}
             </ul>
             {!matchesObstacle && (
-              <button type="button" className="mt-2 text-gold hover:underline" onClick={() => openWizard(goal.id, { step: 4 })}>
+              <button type="button" className="mt-2 text-gold hover:underline" onClick={() => { setTagged(null); openWizard(goal.id, { step: 4 }) }}>
                 Add an if-then for this
               </button>
             )}
