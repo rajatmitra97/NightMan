@@ -24,3 +24,8 @@ it('board subs keep title and done state', () => {
   const { data } = normalizeState({ boardCores: [{ id: 'c1', title: 'Ship', sector: 'body', done: false }], boardSubs: [{ id: 's1', title: 'Spec', coreId: 'c1', done: true }, { id: 's2', title: 'Orphan', coreId: 'zz', done: true }] }, initialData())
   expect(data.goals[0].milestones).toEqual([{ id: 's1', title: 'Spec', done: true, doneDate: null, paid: true, viaTask: false }])
 })
+it('closed tasks with coreId get goalId on migration', () => {
+  const { data } = normalizeState({ boardCores: [{ id: 'c1', title: 'Ship', sector: 'body', done: false }], closedTasks: [{ id: 'x', title: 'done one', coreId: 'c1', done: true }] }, initialData())
+  expect(data.closedTasks[0].goalId).toBe('c1')
+  expect('coreId' in data.closedTasks[0]).toBe(false)
+})

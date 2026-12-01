@@ -86,15 +86,15 @@ export function normalizeState(input, defaults) {
 
   // Detective Board → goals. Board keys are not in the defaults any more, so
   // they must be read from the raw input here, before they are dropped.
+  const closed = Array.isArray(src.closedTasks) ? src.closedTasks : []
+  data.closedTasks = closed.filter((t) => isObj(t) && typeof t.title === 'string')
   if (Array.isArray(src.boardCores) && !Array.isArray(src.goals)) {
-    ;({ goals: data.goals, tasks: data.tasks } = migrateBoard(
-      { boardCores: src.boardCores, boardSubs: Array.isArray(src.boardSubs) ? src.boardSubs : [], tasks: data.tasks },
+    ;({ goals: data.goals, tasks: data.tasks, closedTasks: data.closedTasks } = migrateBoard(
+      { boardCores: src.boardCores, boardSubs: Array.isArray(src.boardSubs) ? src.boardSubs : [], tasks: data.tasks, closedTasks: data.closedTasks },
       defaults.lastSeen
     ))
   }
 
-  const closed = Array.isArray(src.closedTasks) ? src.closedTasks : []
-  data.closedTasks = closed.filter((t) => isObj(t) && typeof t.title === 'string')
   data.completionLog = (Array.isArray(src.completionLog) ? src.completionLog : []).filter(
     (d) => isObj(d) && typeof d.date === 'string' && finite(d.points)
   )

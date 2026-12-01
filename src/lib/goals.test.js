@@ -157,6 +157,6 @@ describe('migrateBoard', () => {
       status: 'paused', statusAt: 0, createdAt: 0, createdDate: '2026-12-01', deadline: null, perWeek: null,
       needsPlan: true, paid: true, weeksPaid: [], milestones: [],
     })
-    expect(migrateBoard({}, '2026-12-01')).toEqual({ goals: [], tasks: [] })
+    expect(migrateBoard({}, '2026-12-01')).toEqual({ goals: [], tasks: [], closedTasks: [] })
   })
 })

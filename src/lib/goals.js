@@ -175,7 +175,7 @@ export function ongoingTargetHint(perWeek, sector, closedTasks, firstNight, toda
 // task.coreId → task.goalId. Everything already happened, so it is all marked
 // paid (no retroactive rewards). Old cores become paused goals awaiting a plan.
 export function migrateBoard(src, today) {
-  const { boardCores = [], boardSubs = [], tasks = [] } = src || {}
+  const { boardCores = [], boardSubs = [], tasks = [], closedTasks = [] } = src || {}
   const goals = boardCores.filter((c) => c && typeof c === 'object').map((core) => ({
     id: core.id,
     title: core.title,
@@ -197,10 +197,10 @@ export function migrateBoard(src, today) {
       .filter((s) => s && s.coreId === core.id)
       .map((s) => ({ id: s.id, title: s.title, done: !!s.done, doneDate: null, paid: true, viaTask: false })),
   }))
-  const outTasks = tasks.map((t) => {
-    if (!('coreId' in t)) return t
+  const renameCore = (t) => {
+    if (!t || typeof t !== 'object' || !('coreId' in t)) return t
     const { coreId, ...rest } = t
     return coreId ? { ...rest, goalId: coreId } : rest
-  })
-  return { goals, tasks: outTasks }
+  }
+  return { goals, tasks: tasks.map(renameCore), closedTasks: closedTasks.map(renameCore) }
 }
