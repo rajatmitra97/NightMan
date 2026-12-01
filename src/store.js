@@ -264,7 +264,7 @@ export const initialData = () => ({
   // identity / time
   firstNight: todayKey(),
   lastSeen: todayKey(),
-  version: 4,
+  version: 5,
   nightEndsHour: NIGHT_ENDS_HOUR,
   // progression
   sectors: freshSectors(),
@@ -294,7 +294,7 @@ export const initialData = () => ({
   gadgets: [],
   // V5 Oracle Integration
   wiretap: [], // raw intel backlog {id, text, at}
-  harveyDeal: null, // {state:'offered'|'accepted', offeredOn, date, sector} — Harvey's Deal
+  wager: null, // {state:'offered'|'accepted', offeredOn, date, sector} — Harvey's Deal
   // GCPD Dispatch Grid
   schedule: {}, // slotKey "wd:mins" → taskId (repeats weekly)
   notifiedSlots: {}, // "YYYY-MM-DD:wd:mins" → true (chrono de-dupe, reset nightly)
@@ -320,7 +320,9 @@ export const initialData = () => ({
   // FOUNDATION (full UI lands in a later stage)
   contingencies: [],
   biometrics: { date: null, sleep: null, soreness: null, bacta: false },
-  lazarus: { scars: [] },
+  dawn: { scars: [] },
+  // the alter ego the user is training to become (rebrand)
+  identity: { name: 'The Vigilant', emblem: 'lantern', accent: '#D73423', onboarded: false },
 })
 export const PERSISTED_KEYS = Object.keys(initialData())
 export const persistedSlice = (st) =>
@@ -700,29 +702,29 @@ export const useStore = create(
 
         // HARVEY'S DEAL — settle last night's bet, or an offer left unanswered.
         let coins = st.coins
-        let harveyDeal = st.harveyDeal
+        let wager = st.wager
         let harveyNote = null
-        if (harveyDeal?.state === 'accepted' && harveyDeal.date < today) {
-          const closed = st.completionLog.find((d) => d.date === harveyDeal.date)?.count || 0
+        if (wager?.state === 'accepted' && wager.date < today) {
+          const closed = st.completionLog.find((d) => d.date === wager.date)?.count || 0
           if (closed >= HARVEY_DEAL.target) {
             harveyNote = { tone: 'gold', text: `${closed} cases closed. The coin lands clean — you walk away unscarred.` }
           } else {
-            workingSectors = applyXp(workingSectors, harveyDeal.sector, -HARVEY_DEAL.scarXp * 2).sector
+            workingSectors = applyXp(workingSectors, wager.sector, -HARVEY_DEAL.scarXp * 2).sector
             coins = Math.max(0, coins - HARVEY_DEAL.scarCoins * 2)
             harveyNote = { tone: 'blood', text: `${closed} of ${HARVEY_DEAL.target}. You bet and lost: −${HARVEY_DEAL.scarXp * 2} XP, −${HARVEY_DEAL.scarCoins * 2} WC.` }
           }
-          harveyDeal = null
-        } else if (harveyDeal?.state === 'offered' && harveyDeal.offeredOn < today) {
+          wager = null
+        } else if (wager?.state === 'offered' && wager.offeredOn < today) {
           // no answer by the next night: Harvey takes the scar
-          workingSectors = applyXp(workingSectors, harveyDeal.sector, -HARVEY_DEAL.scarXp).sector
+          workingSectors = applyXp(workingSectors, wager.sector, -HARVEY_DEAL.scarXp).sector
           coins = Math.max(0, coins - HARVEY_DEAL.scarCoins)
           harveyNote = { tone: 'blood', text: `You never answered. Harvey took the scar: −${HARVEY_DEAL.scarXp} XP, −${HARVEY_DEAL.scarCoins} WC.` }
-          harveyDeal = null
+          wager = null
         }
         // a 7-night (or longer) streak just shattered → offer the deal
         const streakShattered = failed > 0 && st.streak >= TWOFACE_STREAK
-        if (streakShattered && !harveyDeal) {
-          harveyDeal = { state: 'offered', offeredOn: today, sector: newlyFailed[0]?.sector || 'mind' }
+        if (streakShattered && !wager) {
+          wager = { state: 'offered', offeredOn: today, sector: newlyFailed[0]?.sector || 'mind' }
         }
 
         set({
@@ -735,7 +737,7 @@ export const useStore = create(
           failedCount: st.failedCount + failed,
           streak: failed > 0 ? 0 : st.streak,
           lastFearToxin: failed > 0 || jokerToll > 0 ? Date.now() : st.lastFearToxin,
-          harveyDeal,
+          wager,
           notifiedSlots: {}, // fresh chrono log each new night
           slotResolutions: {}, // routine ticks/crosses reset at the night boundary
           signal: signalMissed ? null : st.signal,
@@ -1328,13 +1330,13 @@ export const useStore = create(
       // Take the scar now…
       acceptScar: () => {
         const st = get()
-        const deal = st.harveyDeal
+        const deal = st.wager
         if (!deal || deal.state !== 'offered') return
         const { sector } = applyXp(st.sectors, deal.sector, -HARVEY_DEAL.scarXp)
         set({
           sectors: sector,
           coins: Math.max(0, st.coins - HARVEY_DEAL.scarCoins),
-          harveyDeal: null,
+          wager: null,
           lastFearToxin: Date.now(),
         })
         get().pushToast('TWO-FACE', `The scar is yours: −${HARVEY_DEAL.scarXp} XP, −${HARVEY_DEAL.scarCoins} WC. Start again tonight.`, 'chaos', { priority: 1 })
@@ -1342,9 +1344,9 @@ export const useStore = create(
       // …or bet tonight on it: close HARVEY_DEAL.target cases and walk away clean.
       takeHarveyDeal: () => {
         const st = get()
-        const deal = st.harveyDeal
+        const deal = st.wager
         if (!deal || deal.state !== 'offered') return
-        set({ harveyDeal: { ...deal, state: 'accepted', date: todayKey() } })
+        set({ wager: { ...deal, state: 'accepted', date: todayKey() } })
         get().pushToast('TWO-FACE', `Double or nothing. Close ${HARVEY_DEAL.target} cases tonight.`, 'chaos', { priority: 1 })
       },
 
@@ -1478,7 +1480,8 @@ export const useStore = create(
       // v1 = Phase 0: local night keys, Signal rules, validated saves.
       // v2 = Phase 1: cut features' keys dropped, hand-offs use real names.
       // v3 = Phase 3: Detective Board cores/subs migrate into goals.
-      version: 3,
+      // v4 = Phase 2 rebrand: storage key and every DC-named id renamed (legacyKeys.js).
+      version: 4,
       // Older saves (v0) are normalised against the defaults; nothing is lost
       // except damaged cases and an in-flight focus session.
       migrate: (persisted) => normalizeState(persisted, initialData()).data,

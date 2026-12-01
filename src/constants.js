@@ -120,6 +120,8 @@ export const THREAT = {
     tag: 'ARKHAM-LEVEL',
   },
 }
+// TEMPORARY (rebrand Task 2): migrated saves use CRITICAL; Task 3 renames the key for real.
+THREAT.CRITICAL = THREAT.ARKHAM
 export const THREAT_ORDER = ['ARKHAM', 'HIGH', 'MEDIUM', 'LOW']
 
 /* ═══════════════════════════════════════════════════════════════════

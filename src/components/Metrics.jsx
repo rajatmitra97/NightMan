@@ -13,7 +13,7 @@ export default function Metrics() {
   const closedCount = st.closedTasks.filter((t) => !t.failed).length
   const total = selectCompositeLevel({ sectors: st.sectors })
 
-  const scars = st.lazarus?.scars?.length || 0
+  const scars = st.dawn?.scars?.length || 0
   const cells = [
     { n: closedCount, l: 'missions executed' },
     { n: st.streak, l: 'consecutive nights on patrol' },

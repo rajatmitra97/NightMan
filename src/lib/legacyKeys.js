@@ -19,6 +19,15 @@ export const ID_MAPS = {
   threat: { ARKHAM: 'CRITICAL' },
 }
 
+// top-level save keys that were renamed
+export const STATE_KEYS = { harveyDeal: 'wager', lazarus: 'dawn' }
+// completionLog entry fields that were renamed
+export const LOG_FIELDS = { arkham: 'critical' }
+// the signature older backup files carry
+export const LEGACY_SIGNATURE = 'WAYNE-OS-DKP'
+// display names stored on the boss and its scars, by new id
+export const BOSS_NAMES = { weight: 'The Weight', entropy: 'Entropy', shadow: 'The Shadow', frost: 'The Frost', dread: 'Dread' }
+
 // Copy each legacy key into its new key when the new one is still empty.
 // The legacy copy stays until dropLegacyKeys() runs after a good load.
 export function moveLegacyKeys(storage = globalThis.localStorage) {

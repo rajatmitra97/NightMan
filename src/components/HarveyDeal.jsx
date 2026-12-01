@@ -11,7 +11,7 @@ import { useStore, todayKey } from '../store'
 import { HARVEY_DEAL } from '../constants'
 
 export default function HarveyDeal() {
-  const deal = useStore((s) => s.harveyDeal)
+  const deal = useStore((s) => s.wager)
   const closedTonight = useStore((s) => s.completionLog.find((d) => d.date === todayKey())?.count || 0)
   const acceptScar = useStore((s) => s.acceptScar)
   const takeDeal = useStore((s) => s.takeHarveyDeal)
