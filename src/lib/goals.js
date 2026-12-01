@@ -102,6 +102,12 @@ export function findGoal(goals, id) {
   return (goals || []).find((g) => g.id === id) || null
 }
 
+// A failed task's way back: the goal's if/then plans, and whether the stated
+// cause is the obstacle the goal was set up against.
+export function failureLink(goal, cause) {
+  return { plans: goal?.plans || [], matchesObstacle: !!cause && goal?.obstacle?.cause === cause }
+}
+
 /* ── Realism guard ─────────────────────────────────────────────── */
 
 // is a recurring task due tonight, given its schedule? (weekday = the NIGHT's

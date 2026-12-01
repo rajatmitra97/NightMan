@@ -1,5 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest'
 import { useStore, initialData, todayKey, shiftKey, activeGoals } from './store'
+import { THREAT, MILESTONE_BONUS_XP, WEEK_MET_BONUS_XP } from './constants'
+import { weekKeyOf } from './lib/goals'
 
 const S = () => useStore.getState()
 const draft = (o = {}) => ({
@@ -165,5 +167,75 @@ describe('retire / milestones', () => {
     const { id } = S().addGoal(draft())
     S().removePlan(id, S().goals[0].plans[0].id)
     expect(S().goals[0].plans).toHaveLength(0)
+  })
+})
+
+describe('goal rewards in completeTask', () => {
+  const mk = (o = {}) => ({
+    id: 't' + Math.random().toString(36).slice(2), title: 'x', sector: 'mind', threat: 'LOW', recur: 'NONE', days: [],
+    status: 'patrol', done: false, createdDate: todayKey(), ...o,
+  })
+  const put = (...tasks) => useStore.setState({ tasks })
+  const activeId = (o = {}) => S().addGoal(draft(o)).id
+  const pauseAll = () => useStore.setState((st) => ({ goals: st.goals.map((x) => ({ ...x, status: 'paused' })) }))
+
+  it('MEDIUM linked to an active goal gets x1.25; LOW one-off base; LOW routine x1.25; paused base', () => {
+    const g = activeId()
+    const a = mk({ threat: 'MEDIUM', goalId: g }); const b = mk({ goalId: g }); const c = mk({ goalId: g, recur: 'DAILY' })
+    put(a, b, c)
+    expect(S().completeTask(a.id).gainedXp).toBe(Math.round(THREAT.MEDIUM.xp * 1.25))
+    expect(S().completeTask(b.id).gainedXp).toBe(THREAT.LOW.xp)
+    expect(S().completeTask(c.id).gainedXp).toBe(Math.round(THREAT.LOW.xp * 1.25))
+    pauseAll()
+    const d = mk({ threat: 'MEDIUM', goalId: g }); put(d)
+    expect(S().completeTask(d.id).gainedXp).toBe(THREAT.MEDIUM.xp)
+  })
+
+  it('milestone via task: ticks, pays +40 once, then +0', () => {
+    const g = activeId()
+    setMs(g, [{ id: 'm1', title: 'm', done: false, doneDate: null, paid: false, viaTask: false }])
+    const a = mk({ goalId: g, milestoneId: 'm1' }); put(a)
+    expect(S().completeTask(a.id).goalBonusXp).toBe(MILESTONE_BONUS_XP)
+    expect(S().goals[0].milestones[0]).toMatchObject({ done: true, viaTask: true, paid: true, doneDate: todayKey() })
+    setMs(g, [{ ...S().goals[0].milestones[0], done: false }])
+    const b = mk({ goalId: g, milestoneId: 'm1' }); put(b)
+    expect(S().completeTask(b.id).goalBonusXp).toBe(0)
+    expect(S().goals[0].milestones[0].done).toBe(true)
+  })
+
+  it('paused goal: milestone ticked but unpaid', () => {
+    const g = activeId()
+    setMs(g, [{ id: 'm1', title: 'm', done: false, doneDate: null, paid: false, viaTask: false }])
+    pauseAll()
+    const a = mk({ goalId: g, milestoneId: 'm1' }); put(a)
+    expect(S().completeTask(a.id).goalBonusXp).toBe(0)
+    expect(S().goals[0].milestones[0]).toMatchObject({ done: true, paid: false })
+  })
+
+  it('weekly bonus pays on the perWeek-th completion once', () => {
+    const g = activeId({ kind: 'ongoing', perWeek: 2 })
+    const [a, b, c] = [mk({ goalId: g }), mk({ goalId: g }), mk({ goalId: g })]
+    put(a, b, c)
+    expect(S().completeTask(a.id).goalBonusXp).toBe(0)
+    expect(S().completeTask(b.id).goalBonusXp).toBe(WEEK_MET_BONUS_XP)
+    expect(S().goals[0].weeksPaid).toEqual([weekKeyOf(todayKey())])
+    expect(S().completeTask(c.id).goalBonusXp).toBe(0)
+    expect(S().goals[0].weeksPaid).toHaveLength(1)
+  })
+
+  it('paused ongoing goal pays no weekly bonus', () => {
+    const g = activeId({ kind: 'ongoing', perWeek: 1 })
+    pauseAll()
+    const a = mk({ goalId: g }); put(a)
+    expect(S().completeTask(a.id).goalBonusXp).toBe(0)
+    expect(S().goals[0].weeksPaid).toEqual([])
+  })
+
+  it('bonus lands in the sector and tonight completionLog points', () => {
+    const g = activeId({ kind: 'ongoing', perWeek: 1 })
+    const a = mk({ goalId: g }); put(a)
+    const r = S().completeTask(a.id)
+    expect(r.goalBonusXp).toBe(WEEK_MET_BONUS_XP)
+    expect(S().completionLog.at(-1).points).toBe(r.gainedXp + WEEK_MET_BONUS_XP)
   })
 })

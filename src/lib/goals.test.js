@@ -1,7 +1,18 @@
 import { describe, it, expect } from 'vitest'
 import { weekKeyOf, nightsBetween, finishProgress, ongoingProgress, nextAction, findGoal } from './goals'
 import { capacity, tonightLoad, overload, finishSetupIssue, ongoingTargetHint } from './goals'
-import { migrateBoard } from './goals'
+import { migrateBoard, failureLink } from './goals'
+
+describe('failureLink', () => {
+  const p = { id: 'p', if: 'a', then: 'b' }
+  it('returns plans and whether cause matches the obstacle', () => {
+    expect(failureLink({ obstacle: { cause: 'freeze' }, plans: [p] }, 'freeze')).toEqual({ plans: [p], matchesObstacle: true })
+    expect(failureLink({ obstacle: { cause: 'freeze' }, plans: [p] }, 'ivy').matchesObstacle).toBe(false)
+  })
+  it('is null-safe', () => {
+    expect(failureLink(null, 'x')).toEqual({ plans: [], matchesObstacle: false })
+  })
+})
 
 const ms = (n, done = 0) => Array.from({ length: n }, (_, i) => ({ id: 'm' + i, title: 'M' + i, done: i < done }))
 

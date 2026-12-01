@@ -8,7 +8,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { buildSaveText, normalizeState } from './lib/saveFile'
-import { dueToday, findGoal, nightsBetween } from './lib/goals'
+import { dueToday, findGoal, nightsBetween, ongoingProgress, weekKeyOf } from './lib/goals'
 import {
   SECTOR_ORDER,
   LEVELS_PER_SECTOR,
@@ -60,6 +60,9 @@ import {
   GOAL_DONE_COINS,
   GOAL_DONE_MIN_NIGHTS,
   GOAL_DONE_MIN_TASK_MILESTONES,
+  GOAL_LINK_XP_MULT,
+  MILESTONE_BONUS_XP,
+  WEEK_MET_BONUS_XP,
 } from './constants'
 
 /* ═══════════════════════════════════════════════════════════════════
@@ -495,24 +498,67 @@ export const useStore = create(
         // permanent boss-defeat buff folds into every XP award
         const xpMult = 1 + st.bossBuffs * BOSS_BUFF_STEP
         // A completion is never taxed (law 2: punish inaction, never action).
-        const gainedXp = Math.round(meta.xp * mult * xpMult)
+        // Linked to an ACTIVE goal, and worth the link (Medium+ or a routine) → +25%.
+        const goal = t.goalId ? findGoal(st.goals, t.goalId) : null
+        const linked = !!goal && goal.status === 'active'
+        const worthLink = ['MEDIUM', 'HIGH', 'ARKHAM'].includes(t.threat) || t.recur !== RECUR.NONE
+        const linkMult = linked && worthLink ? GOAL_LINK_XP_MULT : 1
+        const gainedXp = Math.round(meta.xp * mult * xpMult * linkMult)
         const gainedCoins = meta.coins * mult
 
-        const { sector, unlocked } = applyXp(st.sectors, t.sector, gainedXp)
+        const { sector, unlocked: baseUnlocked } = applyXp(st.sectors, t.sector, gainedXp)
+        let sectorsNext = sector
+        const unlocked = [...baseUnlocked]
+
+        const closedCopy = { ...t, id: uid(), srcId: t.id, done: true, closedAt: Date.now(), closedDate: todayKey(), wasSignal: isSignal }
+        const nextClosed = [closedCopy, ...st.closedTasks].slice(0, 400)
+
+        // Goal rewards: a milestone ticked by this task, and the weekly-target bonus.
+        let goalBonusXp = 0
+        let goalsNext = st.goals
+        const payBonus = (sectorKey, xp) => {
+          const r = applyXp(sectorsNext, sectorKey, xp)
+          sectorsNext = r.sector
+          unlocked.push(...r.unlocked)
+          goalBonusXp += xp
+        }
+        if (goal) {
+          let g = goal
+          const m = t.milestoneId ? g.milestones.find((x) => x.id === t.milestoneId) : null
+          if (m) {
+            const pay = g.status === 'active' && !m.paid
+            g = {
+              ...g,
+              milestones: g.milestones.map((x) =>
+                x.id === m.id ? { ...x, done: true, doneDate: todayKey(), viaTask: true, paid: x.paid || pay } : x),
+            }
+            if (pay) payBonus(g.sector, MILESTONE_BONUS_XP)
+          }
+          if (g.status === 'active' && g.kind === 'ongoing' && g.perWeek) {
+            const wk = weekKeyOf(todayKey())
+            if (ongoingProgress(g, nextClosed, todayKey()).thisWeek >= g.perWeek && !(g.weeksPaid || []).includes(wk)) {
+              g = { ...g, weeksPaid: [...(g.weeksPaid || []), wk] }
+              payBonus(g.sector, WEEK_MET_BONUS_XP)
+            }
+          }
+          if (g !== goal) goalsNext = st.goals.map((x) => (x.id === g.id ? g : x))
+        }
+        const dayPoints = gainedXp + goalBonusXp
 
         const log = [...st.completionLog]
         const dayIdx = log.findIndex((d) => d.date === todayKey())
         const isArkhamWin = t.threat === 'ARKHAM' ? 1 : 0
         if (dayIdx >= 0) {
           const day = log[dayIdx]
-          log[dayIdx] = { ...day, points: day.points + gainedXp, count: (day.count || 0) + 1, arkham: (day.arkham || 0) + isArkhamWin }
+          log[dayIdx] = { ...day, points: day.points + dayPoints, count: (day.count || 0) + 1, arkham: (day.arkham || 0) + isArkhamWin }
         } else {
-          log.push({ date: todayKey(), points: gainedXp, count: 1, arkham: isArkhamWin })
+          log.push({ date: todayKey(), points: dayPoints, count: 1, arkham: isArkhamWin })
         }
 
         const isRoute = t.recur !== RECUR.NONE
         set({
-          sectors: sector,
+          sectors: sectorsNext,
+          goals: goalsNext,
           coins: st.coins + gainedCoins,
           completionLog: log,
           upgradesEarned: st.upgradesEarned + unlocked.length,
@@ -520,10 +566,7 @@ export const useStore = create(
           tasks: isRoute
             ? st.tasks.map((x) => (x.id === id ? { ...x, done: true, lastDoneDate: todayKey() } : x))
             : st.tasks.filter((x) => x.id !== id),
-          closedTasks: [
-            { ...t, id: uid(), srcId: t.id, done: true, closedAt: Date.now(), closedDate: todayKey(), wasSignal: isSignal },
-            ...st.closedTasks,
-          ].slice(0, 400),
+          closedTasks: nextClosed,
           signal: st.signal?.taskId === id ? null : st.signal,
         })
 
@@ -534,7 +577,7 @@ export const useStore = create(
 
         // A completed patrol route re-arms at the next midnight rollover,
         // so nothing to respawn here — see rolloverCheck().
-        return { gainedXp, gainedCoins, unlocked, isSignal }
+        return { gainedXp, gainedCoins, unlocked, isSignal, goalBonusXp }
       },
 
       // Punitive sweep — drain XP for tasks failed (called at rollover).
