@@ -13,3 +13,7 @@ yarn-error.log*
 .DS_Store
 .vscode/
 *.local
+
+# local tooling
+.superpowers/
+.claude/worktrees/

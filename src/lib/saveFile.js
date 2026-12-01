@@ -4,7 +4,9 @@
    against the defaults, and summarised so the user can confirm before
    anything is replaced. Pure functions, no store access.
    ═══════════════════════════════════════════════════════════════════ */
-import { SECTORS, SECTOR_ORDER, THREAT, LEVELS_PER_SECTOR, LEGACY_SIDEKICK_NAMES } from '../constants'
+import { SECTORS, SECTOR_ORDER, THREAT, LEVELS_PER_SECTOR, LEGACY_SIDEKICK_NAMES, GOAL_KINDS } from '../constants'
+
+import { migrateBoard } from './goals'
 
 export const SAVE_SIGNATURE = 'WAYNE-OS-DKP'
 
@@ -82,8 +84,31 @@ export function normalizeState(input, defaults) {
   const droppedTasks = tasks.length - data.tasks.length
   if (droppedTasks) warnings.push(`${droppedTasks} damaged open case(s) skipped`)
 
+  // Detective Board → goals. Board keys are not in the defaults any more, so
+  // they must be read from the raw input here, before they are dropped.
   const closed = Array.isArray(src.closedTasks) ? src.closedTasks : []
   data.closedTasks = closed.filter((t) => isObj(t) && typeof t.title === 'string')
+  if (Array.isArray(src.boardCores) && !Array.isArray(src.goals)) {
+    ;({ goals: data.goals, tasks: data.tasks, closedTasks: data.closedTasks } = migrateBoard(
+      { boardCores: src.boardCores, boardSubs: Array.isArray(src.boardSubs) ? src.boardSubs : [], tasks: data.tasks, closedTasks: data.closedTasks },
+      defaults.lastSeen
+    ))
+  }
+
+  // Goals: drop damaged entries, default the collections the UI iterates over.
+  const rawGoals = Array.isArray(data.goals) ? data.goals : []
+  data.goals = rawGoals
+    .filter((g) => isObj(g) && typeof g.id === 'string' && typeof g.title === 'string' && g.title.trim() !== ''
+      && GOAL_KINDS.includes(g.kind) && ['active', 'paused', 'done', 'dropped'].includes(g.status))
+    .map((g) => ({
+      ...g,
+      milestones: Array.isArray(g.milestones) ? g.milestones : [],
+      plans: Array.isArray(g.plans) ? g.plans : [],
+      weeksPaid: Array.isArray(g.weeksPaid) ? g.weeksPaid : [],
+      obstacle: isObj(g.obstacle) ? g.obstacle : { text: '', cause: null },
+    }))
+  if (rawGoals.length - data.goals.length) warnings.push(`${rawGoals.length - data.goals.length} damaged goal(s) skipped`)
+
   data.completionLog = (Array.isArray(src.completionLog) ? src.completionLog : []).filter(
     (d) => isObj(d) && typeof d.date === 'string' && finite(d.points)
   )

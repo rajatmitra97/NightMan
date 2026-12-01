@@ -8,6 +8,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { buildSaveText, normalizeState } from './lib/saveFile'
+import { dueToday, findGoal, matchGoal, nightsBetween, ongoingProgress, weekKeyOf } from './lib/goals'
 import {
   SECTOR_ORDER,
   LEVELS_PER_SECTOR,
@@ -54,6 +55,14 @@ import {
   JOKER_TOLL_XP,
   ALERT_CAP_PER_NIGHT,
   HANDOFF_DEFAULT_NIGHTS,
+  GOAL_CAP,
+  GOAL_DONE_XP,
+  GOAL_DONE_COINS,
+  GOAL_DONE_MIN_NIGHTS,
+  GOAL_DONE_MIN_TASK_MILESTONES,
+  GOAL_LINK_XP_MULT,
+  MILESTONE_BONUS_XP,
+  WEEK_MET_BONUS_XP,
 } from './constants'
 
 /* ═══════════════════════════════════════════════════════════════════
@@ -107,9 +116,17 @@ const freshBoss = (prevId) => {
         { title:'spar with Bane', sector:'body', threat:'ARKHAM',
           schedule:1, recur:'DAILY' }
    ═══════════════════════════════════════════════════════════════════ */
-export function parseIntel(raw) {
-  const out = { sector: null, threat: null, schedule: null, recur: null, days: [], prep: false }
+export function parseIntel(raw, goals = []) {
+  const out = { sector: null, threat: null, schedule: null, recur: null, days: [], prep: false, goalId: null }
   let text = ` ${raw} `
+
+  // @goal — first token that matches an active goal; unknown @words stay in the title
+  text = text.replace(/(^|\s)@(\w+)/g, (m, pre, w) => {
+    if (out.goalId) return m
+    const g = matchGoal(w, goals)
+    if (g) { out.goalId = g.id; return pre + ' ' }
+    return m
+  })
 
   // #sector
   text = text.replace(/#(\w+)/g, (m, w) => {
@@ -158,6 +175,7 @@ export function parseIntel(raw) {
 export const STORAGE_KEY = 'wayneOSv3'
 export const PREIMPORT_KEY = 'wayneOSv3-preimport'
 const uid = () => Math.random().toString(36).slice(2, 10)
+let wizardNonce = 0 // bumps on every openWizard so the wizard form remounts fresh
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)]
 
 const freshSectors = () =>
@@ -167,6 +185,11 @@ const freshSectors = () =>
   }, {})
 
 // ─── reward / penalty math ───────────────────────────────────────────
+const NOT_FOUND = { ok: false, reason: 'not_found' }
+const newMilestone = (m) => ({ id: uid(), done: false, doneDate: null, paid: false, viaTask: false, ...m })
+export const activeGoals = (st) => (st.goals || []).filter((g) => g.status === 'active')
+const patchGoal = (id, fn) =>
+  useStore.setState((st) => ({ goals: st.goals.map((g) => (g.id === id ? { ...g, ...fn(g) } : g)) }))
 function applyXp(sectors, sectorKey, deltaXp) {
   const s = { ...sectors[sectorKey] }
   s.xp += deltaXp
@@ -184,16 +207,6 @@ function applyXp(sectors, sectorKey, deltaXp) {
   }
   if (s.xp < 0) s.xp = 0
   return { sector: { ...sectors, [sectorKey]: s }, unlocked }
-}
-
-// is a recurring task due tonight, given its schedule? (weekday = the NIGHT's
-// weekday, so 01:00 Tuesday still checks Monday's routines)
-function dueToday(recur, days, weekday = nightWeekday()) {
-  if (recur === RECUR.DAILY) return true
-  // WEEKLY & CUSTOM both resolve to a set of weekdays in days[] (0=Sun..6=Sat)
-  if (recur === RECUR.WEEKLY || recur === RECUR.CUSTOM)
-    return (days || []).includes(weekday)
-  return false
 }
 
 /* ═══════════════════════════════════════════════════════════════════
@@ -233,7 +246,7 @@ export function abandonCost(st, t, now = Date.now()) {
   if (t.status === 'backlog') return { free: true, reason: 'backlog', xp: 0, coins: 0 }
   if (!t.prepInvoked && now - graceStart(t) < INTAKE_GRACE_MS)
     return { free: true, reason: 'grace', xp: 0, coins: 0 }
-  if (t.recur !== RECUR.NONE && (!dueToday(t.recur, t.days) || t.lastDoneDate === todayKey()))
+  if (t.recur !== RECUR.NONE && (!dueToday(t.recur, t.days, nightWeekday()) || t.lastDoneDate === todayKey()))
     return { free: true, reason: 'resting', xp: 0, coins: 0 }
   const isSignal = st.signal?.taskId === t.id
   if (t.prepInvoked)
@@ -291,8 +304,8 @@ export const initialData = () => ({
   bossBuffs: 0,
   bossScars: [],
   // V8 Detective Board Update
-  boardCores: [],
-  boardSubs: [],
+  goals: [],
+  realismShown: null,
   journal: [],
   graveyard: [],
   focusStrict: true,
@@ -324,6 +337,7 @@ export const useStore = create(
       // ── transient UI state (never persisted — see partialize) ──
       toasts: [], // {id, label, text, tone}
       commandOpen: false, // Batcomputer Command Console (Cmd+K)
+      wizard: null, // goal setup wizard: null | { goalId: string | null }
       contextTaskId: null, // right contextual panel target
       beltActive: null, // active Utility Belt gadget (e.g. 'batarang')
       hoveredTaskId: null, // task under the cursor, for the 'T' hotkey
@@ -332,6 +346,7 @@ export const useStore = create(
       addTask: ({
         title, sector, threat, recur = RECUR.NONE, days = [], signal = false,
         status = 'patrol', prep = false, schedule = null, lockThreat = false,
+        goalId = null, milestoneId = null,
       }) => {
         // WEEKLY anchors to tonight's weekday unless explicit days supplied.
         const resolvedDays =
@@ -354,6 +369,7 @@ export const useStore = create(
           committedAt: status === 'backlog' ? null : now, // the intake grace clock
           createdDate: todayKey(),
           done: false,
+          ...(goalId ? { goalId, milestoneId } : {}),
           ...(lockThreat ? { threatLocked: true } : {}),
         }
         set((st) => ({ tasks: [t, ...st.tasks] }))
@@ -492,24 +508,68 @@ export const useStore = create(
         // permanent boss-defeat buff folds into every XP award
         const xpMult = 1 + st.bossBuffs * BOSS_BUFF_STEP
         // A completion is never taxed (law 2: punish inaction, never action).
-        const gainedXp = Math.round(meta.xp * mult * xpMult)
+        // Linked to an ACTIVE goal, and worth the link (Medium+ or a routine) → +25%.
+        const goal = t.goalId ? findGoal(st.goals, t.goalId) : null
+        const linked = !!goal && goal.status === 'active'
+        const worthLink = ['MEDIUM', 'HIGH', 'ARKHAM'].includes(t.threat) || t.recur !== RECUR.NONE
+        const linkMult = linked && worthLink ? GOAL_LINK_XP_MULT : 1
+        const gainedXp = Math.round(meta.xp * mult * xpMult * linkMult)
         const gainedCoins = meta.coins * mult
 
-        const { sector, unlocked } = applyXp(st.sectors, t.sector, gainedXp)
+        const { sector, unlocked: baseUnlocked } = applyXp(st.sectors, t.sector, gainedXp)
+        let sectorsNext = sector
+        const unlocked = [...baseUnlocked]
+
+        const closedCopy = { ...t, id: uid(), srcId: t.id, done: true, closedAt: Date.now(), closedDate: todayKey(), wasSignal: isSignal }
+        const nextClosed = [closedCopy, ...st.closedTasks].slice(0, 400)
+
+        // Goal rewards: a milestone ticked by this task, and the weekly-target bonus.
+        let goalBonusXp = 0
+        let goalsNext = st.goals
+        const payBonus = (sectorKey, xp) => {
+          const r = applyXp(sectorsNext, sectorKey, xp)
+          sectorsNext = r.sector
+          unlocked.push(...r.unlocked)
+          goalBonusXp += xp
+        }
+        if (goal) {
+          let g = goal
+          const m = t.milestoneId ? g.milestones.find((x) => x.id === t.milestoneId) : null
+          if (m) {
+            const pay = g.status === 'active' && !m.paid && g.milestoneBonusNight !== todayKey()
+            g = {
+              ...g,
+              ...(pay ? { milestoneBonusNight: todayKey() } : {}),
+              milestones: g.milestones.map((x) =>
+                x.id === m.id ? { ...x, done: true, doneDate: todayKey(), viaTask: true, paid: x.paid || pay } : x),
+            }
+            if (pay) payBonus(g.sector, MILESTONE_BONUS_XP)
+          }
+          if (g.status === 'active' && g.kind === 'ongoing' && g.perWeek) {
+            const wk = weekKeyOf(todayKey())
+            if (ongoingProgress(g, nextClosed, todayKey()).thisWeek >= g.perWeek && !(g.weeksPaid || []).includes(wk)) {
+              g = { ...g, weeksPaid: [...(g.weeksPaid || []), wk] }
+              payBonus(g.sector, WEEK_MET_BONUS_XP)
+            }
+          }
+          if (g !== goal) goalsNext = st.goals.map((x) => (x.id === g.id ? g : x))
+        }
+        const dayPoints = gainedXp + goalBonusXp
 
         const log = [...st.completionLog]
         const dayIdx = log.findIndex((d) => d.date === todayKey())
         const isArkhamWin = t.threat === 'ARKHAM' ? 1 : 0
         if (dayIdx >= 0) {
           const day = log[dayIdx]
-          log[dayIdx] = { ...day, points: day.points + gainedXp, count: (day.count || 0) + 1, arkham: (day.arkham || 0) + isArkhamWin }
+          log[dayIdx] = { ...day, points: day.points + dayPoints, count: (day.count || 0) + 1, arkham: (day.arkham || 0) + isArkhamWin }
         } else {
-          log.push({ date: todayKey(), points: gainedXp, count: 1, arkham: isArkhamWin })
+          log.push({ date: todayKey(), points: dayPoints, count: 1, arkham: isArkhamWin })
         }
 
         const isRoute = t.recur !== RECUR.NONE
         set({
-          sectors: sector,
+          sectors: sectorsNext,
+          goals: goalsNext,
           coins: st.coins + gainedCoins,
           completionLog: log,
           upgradesEarned: st.upgradesEarned + unlocked.length,
@@ -517,10 +577,7 @@ export const useStore = create(
           tasks: isRoute
             ? st.tasks.map((x) => (x.id === id ? { ...x, done: true, lastDoneDate: todayKey() } : x))
             : st.tasks.filter((x) => x.id !== id),
-          closedTasks: [
-            { ...t, id: uid(), srcId: t.id, done: true, closedAt: Date.now(), closedDate: todayKey(), wasSignal: isSignal },
-            ...st.closedTasks,
-          ].slice(0, 400),
+          closedTasks: nextClosed,
           signal: st.signal?.taskId === id ? null : st.signal,
         })
 
@@ -529,12 +586,9 @@ export const useStore = create(
         unlocked.forEach((u) => get().pushToast('UPGRADE ACQUIRED', u, 'gold', { priority: 1 }))
         get().pushToast('ALFRED', pick(ALFRED.done), 'gold', { priority: 3 })
 
-        // A scheduled Core Task closing marks its Detective Board node solved.
-        if (t.coreId) set((s2) => ({ boardCores: s2.boardCores.map((c) => (c.id === t.coreId ? { ...c, done: true } : c)) }))
-
         // A completed patrol route re-arms at the next midnight rollover,
         // so nothing to respawn here — see rolloverCheck().
-        return { gainedXp, gainedCoins, unlocked, isSignal }
+        return { gainedXp, gainedCoins, unlocked, isSignal, goalBonusXp }
       },
 
       // Punitive sweep — drain XP for tasks failed (called at rollover).
@@ -981,34 +1035,137 @@ export const useStore = create(
         return true
       },
 
-      /* ════════════ V8 · DETECTIVE BOARD ════════════════════════ */
-      addCore: (title, sector) =>
-        set((st) => ({
-          boardCores: [...st.boardCores, { id: uid(), title: title.trim(), sector, x: 30 + Math.random() * 30, y: 38 + Math.random() * 16, done: false, taskId: null }],
-        })),
-      addSub: (title, coreId) =>
-        set((st) => ({
-          boardSubs: [...st.boardSubs, { id: uid(), title: title.trim(), coreId, done: false, x: 30 + Math.random() * 40, y: 55 + Math.random() * 30 }],
-        })),
-      toggleSub: (id) =>
-        set((st) => ({ boardSubs: st.boardSubs.map((s) => (s.id === id ? { ...s, done: !s.done } : s)) })),
-      moveNode: (kind, id, x, y) =>
-        set((st) =>
-          kind === 'core'
-            ? { boardCores: st.boardCores.map((n) => (n.id === id ? { ...n, x, y } : n)) }
-            : { boardSubs: st.boardSubs.map((n) => (n.id === id ? { ...n, x, y } : n)) }
-        ),
-      removeCore: (id) =>
-        set((st) => ({ boardCores: st.boardCores.filter((n) => n.id !== id), boardSubs: st.boardSubs.filter((s) => s.coreId !== id) })),
-      removeSub: (id) => set((st) => ({ boardSubs: st.boardSubs.filter((n) => n.id !== id) })),
-      // Core tasks can ONLY be completed via the Dispatch Grid: deploy one as a real task.
-      scheduleCore: (coreId) => {
+      /* ════════════ GOALS ═══════════════════════════════════════ */
+      addGoal: (draft) => {
         const st = get()
-        const core = st.boardCores.find((c) => c.id === coreId)
-        if (!core || core.taskId) return
-        const taskId = get().addTask({ title: core.title, sector: core.sector, threat: 'HIGH', lockThreat: true })
-        set((s2) => ({ tasks: s2.tasks.map((t) => (t.id === taskId ? { ...t, coreId } : t)), boardCores: s2.boardCores.map((c) => (c.id === coreId ? { ...c, taskId } : c)) }))
-        get().pushToast('ALFRED', 'Core objective deployed to the Dispatch Grid, sir. Schedule it.', 'gold')
+        const plans = (draft.plans || []).map((p) => ({ ...p, id: p.id || uid() }))
+        const needsPlan = !!draft.needsPlan
+        const canActivate = activeGoals(st).length < GOAL_CAP && plans.length >= 1 && !needsPlan
+        const status = canActivate ? 'active' : 'paused'
+        const id = uid()
+        const goal = {
+          createdAt: Date.now(),
+          createdDate: todayKey(),
+          obstacle: { text: '', cause: null },
+          deadline: null,
+          perWeek: null,
+          ...draft,
+          id,
+          plans,
+          milestones: (draft.milestones || []).map(newMilestone),
+          needsPlan,
+          paid: false,
+          weeksPaid: [],
+          status,
+          statusAt: Date.now(),
+        }
+        set((s) => ({ goals: [...s.goals, goal] }))
+        return { ok: true, id, status }
+      },
+      // Unguarded patch (the wizard uses it to clear needsPlan). For status changes use activateGoal/pauseGoal/etc.
+      updateGoal: (id, patch) => {
+        if (!findGoal(get().goals, id)) return NOT_FOUND
+        set((s) => ({ goals: s.goals.map((g) => (g.id === id ? { ...g, ...patch, id: g.id } : g)) }))
+        return { ok: true }
+      },
+      activateGoal: (id) => {
+        const st = get()
+        const g = findGoal(st.goals, id)
+        if (!g) return NOT_FOUND
+        if (g.status === 'active') return { ok: true }
+        if (g.status === 'done' || g.status === 'dropped') return { ok: false, reason: 'closed' }
+        if (g.needsPlan || !(g.plans || []).length) return { ok: false, reason: 'needs_plan' }
+        if (activeGoals(st).length >= GOAL_CAP) return { ok: false, reason: 'cap' }
+        patchGoal(id, () => ({ status: 'active', statusAt: Date.now() }))
+        return { ok: true }
+      },
+      pauseGoal: (id) => {
+        if (!findGoal(get().goals, id)) return NOT_FOUND
+        patchGoal(id, () => ({ status: 'paused', statusAt: Date.now() }))
+        return { ok: true }
+      },
+      dropGoal: (id, reason) => {
+        const g = findGoal(get().goals, id)
+        if (!g) return NOT_FOUND
+        set((s) => ({
+          goals: s.goals.map((x) => (x.id === id ? { ...x, status: 'dropped', statusAt: Date.now() } : x)),
+          tasks: s.tasks.map((t) => (t.goalId === id ? { ...t, goalId: null, milestoneId: null } : t)),
+        }))
+        const why = (reason || '').trim()
+        get().addJournal(why ? `Dropped goal "${g.title}": ${why}` : `Dropped goal "${g.title}".`, 'thought')
+        return { ok: true }
+      },
+      retireGoal: (id) => {
+        const g = findGoal(get().goals, id)
+        if (!g) return NOT_FOUND
+        if (g.kind !== 'ongoing') return { ok: false, reason: 'not_ongoing' }
+        if (g.status !== 'active') return { ok: false, reason: g.status === 'paused' ? 'paused' : 'closed' }
+        patchGoal(id, () => ({ status: 'done', statusAt: Date.now() }))
+        get().addJournal(`Retired goal "${g.title}".`, 'thought')
+        return { ok: true }
+      },
+      completeGoal: (id) => {
+        const st = get()
+        const g = findGoal(st.goals, id)
+        if (!g) return NOT_FOUND
+        if (g.kind !== 'finish') return { ok: false, reason: 'not_finish' }
+        if (g.status !== 'active') return { ok: false, reason: g.status === 'paused' ? 'paused' : 'closed' }
+        if ((g.milestones || []).some((m) => !m.done)) return { ok: false, reason: 'milestones_open' }
+        const old = nightsBetween(g.createdDate, todayKey()) >= GOAL_DONE_MIN_NIGHTS
+        const viaTask = (g.milestones || []).filter((m) => m.viaTask).length >= GOAL_DONE_MIN_TASK_MILESTONES
+        const pay = old && viaTask && !g.paid
+        let paidXp = 0
+        let paidCoins = 0
+        let unlocked = []
+        let sectors = st.sectors
+        if (pay) {
+          paidXp = GOAL_DONE_XP
+          paidCoins = GOAL_DONE_COINS
+          const r = applyXp(st.sectors, g.sector, paidXp)
+          sectors = r.sector
+          unlocked = r.unlocked
+        }
+        set((s) => ({
+          sectors,
+          coins: s.coins + paidCoins,
+          upgradesEarned: s.upgradesEarned + unlocked.length,
+          goals: s.goals.map((x) => (x.id === id ? { ...x, status: 'done', statusAt: Date.now(), paid: x.paid || pay } : x)),
+        }))
+        unlocked.forEach((u) => get().pushToast('UPGRADE ACQUIRED', u, 'gold', { priority: 1 }))
+        get().pushToast('ALFRED', 'Goal complete.', 'gold', { priority: 3 })
+        get().addJournal(`Completed goal "${g.title}".`, 'thought')
+        return { ok: true, paidXp, paidCoins }
+      },
+      addPlan: (goalId, ifText, thenText) => {
+        if (!findGoal(get().goals, goalId)) return NOT_FOUND
+        patchGoal(goalId, (g) => ({ plans: [...(g.plans || []), { id: uid(), if: ifText, then: thenText }] }))
+        return { ok: true }
+      },
+      removePlan: (goalId, planId) => {
+        if (!findGoal(get().goals, goalId)) return NOT_FOUND
+        patchGoal(goalId, (g) => ({ plans: (g.plans || []).filter((p) => p.id !== planId) }))
+        return { ok: true }
+      },
+      addMilestone: (goalId, title) => {
+        if (!findGoal(get().goals, goalId)) return NOT_FOUND
+        patchGoal(goalId, (g) => ({ milestones: [...(g.milestones || []), newMilestone({ title })] }))
+        return { ok: true }
+      },
+      // Hand tick: flips done/doneDate. Never pays anything.
+      toggleMilestone: (goalId, msId) => {
+        if (!findGoal(get().goals, goalId)) return NOT_FOUND
+        patchGoal(goalId, (g) => ({
+          milestones: (g.milestones || []).map((m) =>
+            m.id === msId ? { ...m, done: !m.done, doneDate: m.done ? null : todayKey() } : m
+          ),
+        }))
+        return { ok: true }
+      },
+      milestoneToTask: (goalId, msId) => {
+        const g = findGoal(get().goals, goalId)
+        const m = g && (g.milestones || []).find((x) => x.id === msId)
+        if (!m) return null
+        return get().addTask({ title: m.title, sector: g.sector, threat: 'MEDIUM', goalId, milestoneId: msId })
       },
 
       /* ════════════ V8 · WAYNE JOURNAL ══════════════════════════ */
@@ -1106,9 +1263,29 @@ export const useStore = create(
       },
 
       /* ════════════ V5 · COMMAND CONSOLE (Cmd+K) ═════════════════ */
+      openWizard: (goalId = null, opts = {}) => set({
+        wizard: { goalId, nonce: ++wizardNonce, ...(opts.step ? { step: opts.step } : {}) },
+      }),
+      closeWizard: () => set({ wizard: null }),
       openCommand: () => set({ commandOpen: true }),
       closeCommand: () => set({ commandOpen: false }),
       toggleCommand: () => set((st) => ({ commandOpen: !st.commandOpen })),
+
+      /* ── realism notice (Command Console) ── */
+      markRealismShown: () => set({ realismShown: todayKey() }),
+      // Park the newest open committed one-off that isn't pinned to Dispatch.
+      moveNewestToBacklog: () => {
+        const st = get()
+        const scheduled = new Set(Object.values(st.schedule || {}))
+        let pick = null
+        for (const t of st.tasks) {
+          if (t.done || t.recur !== RECUR.NONE || t.status === 'backlog' || t.assignedTo || scheduled.has(t.id)) continue
+          if (!pick || t.createdAt > pick.createdAt) pick = t
+        }
+        if (!pick) return null
+        get().setStatus(pick.id, 'backlog')
+        return pick.id
+      },
 
       /* ════════════ V5 · ORACLE'S WIRETAP (brain dump) ═══════════ */
       addWiretap: (text) => {
@@ -1128,6 +1305,7 @@ export const useStore = create(
           sector: fields.sector || 'mind',
           threat: fields.threat || 'MEDIUM',
           status: 'backlog',
+          goalId: fields.goalId || null,
         })
         set({ wiretap: st.wiretap.filter((x) => x.id !== id) })
       },
@@ -1298,7 +1476,8 @@ export const useStore = create(
       name: STORAGE_KEY,
       // v1 = Phase 0: local night keys, Signal rules, validated saves.
       // v2 = Phase 1: cut features' keys dropped, hand-offs use real names.
-      version: 2,
+      // v3 = Phase 3: Detective Board cores/subs migrate into goals.
+      version: 3,
       // Older saves (v0) are normalised against the defaults; nothing is lost
       // except damaged cases and an in-flight focus session.
       migrate: (persisted) => normalizeState(persisted, initialData()).data,

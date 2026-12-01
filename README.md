@@ -254,3 +254,18 @@ the Case File, so the next case is on the first screen.
 - **Oracle comms:** one message on screen at a time, priority-ordered, at most
   6 unsolicited alerts a night; system notifications only for patrol starts
   and the Signal. Alfred's idle nagging is gone.
+
+## Phase 3 — Goal layer (December 2026)
+
+Goals give tasks a reason to exist. Design: `docs/superpowers/specs/2026-12-01-goal-layer-design.md`.
+
+- **Goals, at most 3 active.** Finish-line goals have a deadline and milestones; ongoing goals have a weekly target. Extra goals are saved as paused. Creation walks through WOOP in `src/components/GoalWizard.jsx` and needs at least one if-then plan to activate.
+- **Goals tab.** `src/components/GoalsTab.jsx` and `GoalCard.jsx` replace the Detective Board. Each card shows its next action and progress, with sections for paused, done and dropped goals.
+- **Mission Control.** `src/components/GoalsStrip.jsx` sits above the Case File. Tasks linked to a goal show its tag; unlinked tasks show an errand tag in `src/components/TaskItem.jsx`.
+- **Linking at intake.** `@goal` in the Cmd+K console, and `src/components/GoalPicker.jsx` in the Wiretap and the task dossier. Only active goals are offered.
+- **Realism guard.** At most one line per night when tonight's load exceeds recent capacity, plus pace and weekly-target checks at goal setup. It never blocks.
+- **Failure link.** Tagging a goal-linked failure with a cause in the Arkham Wing shows that goal's if-then plans.
+- **Rewards.** Active goals earn +25% XP on linked MEDIUM+ tasks and routines. Each milestone closed through a task pays +40 XP; each weekly target met pays +30 XP. A finish-line goal pays +150 XP and +20 coins when completed, if it is at least 7 nights old and has 2 milestones closed through tasks. Ongoing goals pay no completion bonus. Penalties are unchanged.
+- **Migration.** Board cores become paused goals marked "Finish setting up", which need a plan before activation. Board subs become milestones. Migration pays no rewards. The persist version is bumped to v3, and imports of old saves use the same migration.
+- **Pure logic.** Progress, pace, capacity and migration live in `src/lib/goals.js`.
+- **Tests.** `npm test` runs Vitest over the pure goal functions. `npm run build` must also pass.

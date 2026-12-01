@@ -1,13 +1,18 @@
 /* The Arkham Wing — personify your failures. Tag each fallen mission with
    the Rogue responsible; the Batcomputer tracks who defeats you most. */
+import { useState } from 'react'
 import { motion } from 'framer-motion'
 import { useStore, dominantRogue, untaggedFailures } from '../store'
 import { ROGUES, ROGUE_ORDER } from '../constants'
+import { findGoal, failureLink } from '../lib/goals'
 
 export default function ArkhamWing() {
   const closed = useStore((s) => s.closedTasks)
   const rogueStats = useStore((s) => s.rogueStats)
   const tagFailure = useStore((s) => s.tagFailure)
+  const goals = useStore((s) => s.goals)
+  const openWizard = useStore((s) => s.openWizard)
+  const [tagged, setTagged] = useState(null) // { id, goalId, rogue } — the row just named
 
   const pending = untaggedFailures(closed)
   const total = ROGUE_ORDER.reduce((s, k) => s + (rogueStats[k] || 0), 0)
@@ -71,7 +76,10 @@ export default function ArkhamWing() {
                     return (
                       <button
                         key={k}
-                        onClick={() => tagFailure(t.id, k)}
+                        onClick={() => {
+                          tagFailure(t.id, k)
+                          setTagged(t.goalId ? { id: t.id, goalId: t.goalId, rogue: k } : null)
+                        }}
                         className="flex items-center gap-1 border px-2 py-1 font-display text-[10px] tracking-[0.1em] transition"
                         style={{ borderColor: `${r.color}55`, color: r.color }}
                       >
@@ -85,6 +93,28 @@ export default function ArkhamWing() {
           </div>
         </div>
       )}
+
+      {tagged && (() => {
+        const goal = findGoal(goals, tagged.goalId)
+        if (!goal || !['active', 'paused'].includes(goal.status)) return null
+        const { plans, matchesObstacle } = failureLink(goal, tagged.rogue)
+        return (
+          <div className="mt-3 border border-rule p-2.5 font-mono text-[12px] text-bone-dim" role="status">
+            <div>Your if-then plans for {goal.title}:</div>
+            {plans.length === 0 && <div className="mt-1 text-ash">No plans yet.</div>}
+            <ul className="mt-1 space-y-1">
+              {plans.map((p) => (
+                <li key={p.id}>{p.if} → {p.then}</li>
+              ))}
+            </ul>
+            {!matchesObstacle && (
+              <button type="button" className="mt-2 text-gold hover:underline" onClick={() => { setTagged(null); openWizard(goal.id, { step: 4 }) }}>
+                Add an if-then for this
+              </button>
+            )}
+          </div>
+        )
+      })()}
 
       {pending.length === 0 && total > 0 && boss && (
         <p className="mt-3 font-serif text-[13px] italic text-ash">

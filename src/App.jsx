@@ -7,6 +7,7 @@ import TopBar from './components/TopBar'
 import BatPanel from './components/BatPanel'
 import Sectors from './components/Sectors'
 import CaseFile from './components/CaseFile'
+import GoalsStrip from './components/GoalsStrip'
 import BatSignal from './components/BatSignal'
 import RasPanel from './components/RasPanel'
 import Analytics from './components/Analytics'
@@ -24,11 +25,12 @@ import ContextPanel from './components/ContextPanel'
 import DailyBriefing from './components/DailyBriefing'
 import RogueBossFight from './components/RogueBossFight'
 import UtilityBelt from './components/UtilityBelt'
-import DetectiveBoard from './components/DetectiveBoard'
+import GoalsTab from './components/GoalsTab'
 import WayneJournal from './components/WayneJournal'
 import AppliedSciences from './components/AppliedSciences'
 import ArkhamInterrogation from './components/ArkhamInterrogation'
 import HarveyDeal from './components/HarveyDeal'
+import GoalWizard from './components/GoalWizard'
 import { startSoundscape, stopSoundscape } from './lib/ambientAudio'
 import { INTERROGATION_HOUR, INTERROGATION_MIN } from './constants'
 
@@ -39,7 +41,8 @@ export default function App() {
   const ensureBoss = useStore((s) => s.ensureBoss)
   const storedTab = useStore((s) => s.activeTab)
   // a tab that no longer exists (e.g. the retired Cell) falls back to Mission Control
-  const activeTab = TABS.some((t) => t.id === storedTab) ? storedTab : 'mission'
+  const mappedTab = storedTab === 'board' ? 'goals' : storedTab
+  const activeTab = TABS.some((t) => t.id === mappedTab) ? mappedTab : 'mission'
   const beltActive = useStore((s) => s.beltActive)
   const mode = useStore((s) => s.mode)
   const muted = useStore((s) => s.muted)
@@ -196,6 +199,7 @@ export default function App() {
         <UtilityBelt />
         <ArkhamInterrogation open={showInterro} failCount={failsToday} onClose={() => setShowInterro(false)} />
         <HarveyDeal />
+        <GoalWizard />
 
         {/* Cowl-swap glitch flash (Directive 3) */}
         {glitch && (
@@ -229,14 +233,15 @@ export default function App() {
                 {activeTab === 'mission' && (
                   <>
                     {/* the next case is on the first screen: cases first, schedule after */}
-                    <BatPanel />
+                    <GoalsStrip />
                     <CaseFile />
                     <BatSignal />
+                    <BatPanel />
                     <DispatchGrid />
                   </>
                 )}
 
-                {activeTab === 'board' && <DetectiveBoard />}
+                {activeTab === 'goals' && <GoalsTab />}
 
                 {activeTab === 'cave' && (
                   <>

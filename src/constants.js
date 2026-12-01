@@ -621,7 +621,7 @@ export const MUTATION_BOSS_HP = 100 // each mutation adds this much to the weekl
 // icon = lucide-react name — every one verified to exist in 0.417.
 export const TABS = [
   { id: 'mission', label: 'Mission Control', sub: 'OPS', icon: 'Crosshair' },
-  { id: 'board', label: 'Detective Board', sub: 'CONNECT THE DOTS', icon: 'Network' },
+  { id: 'goals', label: 'Goals', sub: 'WHY · PLAN · PROGRESS', icon: 'Target' },
   { id: 'cave', label: 'The Cave', sub: 'ARMORY · R&D', icon: 'Mountain' },
   { id: 'batcomputer', label: 'Batcomputer', sub: 'ANALYTICS · JOURNAL', icon: 'Cpu' },
   { id: 'arkham', label: 'Arkham', sub: 'ROGUE BOSSES', icon: 'Skull' },
@@ -726,6 +726,26 @@ export const CONSOLE_TIPS = [
   ['!prep', 'require 15 minutes of Prep Time (abandoning it after costs ×10)'],
   ['T over a case', 'drop it into the next free slot tonight'],
   ['Ctrl/Cmd + Shift + B', 'swap Bruce Wayne and the Batman'],
-  ['Detective Board', 'plan cores and sub-tasks; drag a sub-task into the routine to execute it'],
+  ['Goals tab', 'set a goal with an if-then plan, track milestones, and turn the next step into a task'],
   ['Lazarus Pit (The Cave)', 'revive a failed case for 150 WC; the green scar stays'],
 ]
+
+// ── Goal layer ───────────────────────────────────────────────────────
+export const GOAL_CAP = 3
+export const GOAL_LINK_XP_MULT = 1.25
+export const MILESTONE_BONUS_XP = 40
+export const WEEK_MET_BONUS_XP = 30
+export const GOAL_DONE_XP = 150
+export const GOAL_DONE_COINS = 20
+export const GOAL_DONE_MIN_NIGHTS = 7
+export const GOAL_DONE_MIN_TASK_MILESTONES = 2
+export const PACE_SLACK = 0.10
+export const CAPACITY_WINDOW = 14
+export const CAPACITY_MIN_NIGHTS = 7
+export const OVERLOAD_RATIO = 1.2
+export const OVERLOAD_FLOOR = 3
+export const MAX_MILESTONES_PER_WEEK = 7
+export const ONGOING_HEADROOM = 2
+export const PER_WEEK_MIN = 1
+export const PER_WEEK_MAX = 14
+export const GOAL_KINDS = ['finish', 'ongoing']

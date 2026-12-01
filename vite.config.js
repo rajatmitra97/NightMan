@@ -8,4 +8,5 @@ export default defineConfig({
   // name (rajatmitra97.github.io/WayneEnterprise/), in `vite preview`, and when
   // opened from a local folder. The app has no client-side routes, so './' is safe.
   base: './',
+  test: { environment: 'jsdom' },
 })

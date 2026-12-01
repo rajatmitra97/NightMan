@@ -8,6 +8,7 @@ import { useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Radio, ChevronUp, ArrowUpRight, X } from 'lucide-react'
 import { useStore } from '../store'
+import GoalPicker from './GoalPicker'
 
 export default function Wiretap() {
   const wiretap = useStore((s) => s.wiretap)
@@ -17,6 +18,8 @@ export default function Wiretap() {
   const processWiretap = useStore((s) => s.processWiretap)
   const [text, setText] = useState('')
   const [openList, setOpenList] = useState(false)
+  const [goalFor, setGoalFor] = useState({}) // wiretap id → goalId
+  const dropGoalFor = (id) => setGoalFor((m) => { const n = { ...m }; delete n[id]; return n })
 
   const submit = (e) => {
     e.preventDefault()
@@ -52,14 +55,19 @@ export default function Wiretap() {
               >
                 <Radio size={11} className="shrink-0 text-hud/60" />
                 <span className="min-w-0 flex-1 truncate font-mono text-[12px] text-bone-dim">{w.text}</span>
+                <GoalPicker
+                  value={goalFor[w.id] || null}
+                  onChange={(g) => setGoalFor((m) => ({ ...m, [w.id]: g }))}
+                  className="h-6 max-w-[90px] shrink-0 !px-1 text-[10px]"
+                />
                 <button
-                  onClick={() => processWiretap(w.id)}
+                  onClick={() => { processWiretap(w.id, { goalId: goalFor[w.id] || null }); dropGoalFor(w.id) }}
                   title="Process into a backlog case"
                   className="text-ash transition hover:text-hud"
                 >
                   <ArrowUpRight size={13} />
                 </button>
-                <button onClick={() => removeWiretap(w.id)} title="Discard" className="text-ash transition hover:text-blood">
+                <button onClick={() => { removeWiretap(w.id); dropGoalFor(w.id) }} title="Discard" className="text-ash transition hover:text-blood">
                   <X size={12} />
                 </button>
               </motion.div>
