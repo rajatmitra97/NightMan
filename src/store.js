@@ -175,6 +175,7 @@ export function parseIntel(raw, goals = []) {
 export const STORAGE_KEY = 'wayneOSv3'
 export const PREIMPORT_KEY = 'wayneOSv3-preimport'
 const uid = () => Math.random().toString(36).slice(2, 10)
+let wizardNonce = 0 // bumps on every openWizard so the wizard form remounts fresh
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)]
 
 const freshSectors = () =>
@@ -1261,7 +1262,7 @@ export const useStore = create(
       },
 
       /* ════════════ V5 · COMMAND CONSOLE (Cmd+K) ═════════════════ */
-      openWizard: (goalId = null) => set({ wizard: { goalId } }),
+      openWizard: (goalId = null) => set({ wizard: { goalId, nonce: ++wizardNonce } }),
       closeWizard: () => set({ wizard: null }),
       openCommand: () => set({ commandOpen: true }),
       closeCommand: () => set({ commandOpen: false }),

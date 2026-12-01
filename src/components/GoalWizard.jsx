@@ -22,6 +22,12 @@ function initialForm(goal) {
       deadline: '', milestones: [], perWeek: 3,
     }
   }
+  const plans = goal.plans?.length ? goal.plans.map((p) => ({ ...p })) : [{ id: rid(), if: '', then: '' }]
+  const cause = goal.obstacle?.cause
+  const causeText = cause && ROGUES[cause]?.cause
+  if (causeText && !plans.some((p) => p.if) && !plans[0].if.trim()) {
+    plans[0] = { ...plans[0], if: `If I notice ${causeText.toLowerCase()}…` }
+  }
   return {
     title: goal.title || '',
     kind: goal.kind || 'finish',
@@ -29,7 +35,7 @@ function initialForm(goal) {
     outcome: goal.outcome || '',
     obstacleText: goal.obstacle?.text || '',
     cause: goal.obstacle?.cause || null,
-    plans: goal.plans?.length ? goal.plans.map((p) => ({ ...p })) : [{ id: rid(), if: '', then: '' }],
+    plans,
     deadline: goal.deadline || '',
     milestones: (goal.milestones || []).map((m) => ({ ...m })),
     perWeek: clampWeek(goal.perWeek ?? 3),
@@ -40,7 +46,7 @@ export default function GoalWizard() {
   const wizard = useStore((s) => s.wizard)
   return (
     <AnimatePresence>
-      {wizard && <WizardPanel key={wizard.goalId || 'new'} goalId={wizard.goalId} />}
+      {wizard && <WizardPanel key={wizard.nonce} goalId={wizard.goalId} />}
     </AnimatePresence>
   )
 }
@@ -90,7 +96,7 @@ function WizardPanel({ goalId }) {
   const onKeyDown = (e) => {
     if (e.key !== 'Enter' || e.shiftKey || e.isComposing) return
     const tag = e.target.tagName
-    if (tag === 'TEXTAREA' || tag === 'BUTTON') return
+    if (tag === 'TEXTAREA' || tag === 'BUTTON' || tag === 'SELECT') return
     e.preventDefault()
     if (step < 4) next()
   }

@@ -245,9 +245,11 @@ describe('wizard UI state', () => {
     const { PERSISTED_KEYS } = await import('./store')
     expect(PERSISTED_KEYS).not.toContain('wizard')
     S().openWizard()
-    expect(S().wizard).toEqual({ goalId: null })
+    expect(S().wizard).toMatchObject({ goalId: null })
+    const n1 = S().wizard.nonce
     S().openWizard('g1')
-    expect(S().wizard).toEqual({ goalId: 'g1' })
+    expect(S().wizard).toMatchObject({ goalId: 'g1' })
+    expect(S().wizard.nonce).not.toBe(n1)
     S().closeWizard()
     expect(S().wizard).toBeNull()
   })
