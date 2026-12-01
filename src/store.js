@@ -1008,6 +1008,7 @@ export const useStore = create(
         set((s) => ({ goals: [...s.goals, goal] }))
         return { ok: true, id, status }
       },
+      // Unguarded patch (the wizard uses it to clear needsPlan). For status changes use activateGoal/pauseGoal/etc.
       updateGoal: (id, patch) => {
         if (!findGoal(get().goals, id)) return NOT_FOUND
         set((s) => ({ goals: s.goals.map((g) => (g.id === id ? { ...g, ...patch, id: g.id } : g)) }))
@@ -1036,13 +1037,15 @@ export const useStore = create(
           goals: s.goals.map((x) => (x.id === id ? { ...x, status: 'dropped', statusAt: Date.now() } : x)),
           tasks: s.tasks.map((t) => (t.goalId === id ? { ...t, goalId: null, milestoneId: null } : t)),
         }))
-        get().addJournal(`Dropped goal "${g.title}": ${reason}`, 'thought')
+        const why = (reason || '').trim()
+        get().addJournal(why ? `Dropped goal "${g.title}": ${why}` : `Dropped goal "${g.title}".`, 'thought')
         return { ok: true }
       },
       retireGoal: (id) => {
         const g = findGoal(get().goals, id)
         if (!g) return NOT_FOUND
         if (g.kind !== 'ongoing') return { ok: false, reason: 'not_ongoing' }
+        if (g.status !== 'active') return { ok: false, reason: g.status === 'paused' ? 'paused' : 'closed' }
         patchGoal(id, () => ({ status: 'done', statusAt: Date.now() }))
         get().addJournal(`Retired goal "${g.title}".`, 'thought')
         return { ok: true }
@@ -1052,7 +1055,7 @@ export const useStore = create(
         const g = findGoal(st.goals, id)
         if (!g) return NOT_FOUND
         if (g.kind !== 'finish') return { ok: false, reason: 'not_finish' }
-        if (g.status === 'done' || g.status === 'dropped') return { ok: false, reason: 'closed' }
+        if (g.status !== 'active') return { ok: false, reason: g.status === 'paused' ? 'paused' : 'closed' }
         if ((g.milestones || []).some((m) => !m.done)) return { ok: false, reason: 'milestones_open' }
         const old = nightsBetween(g.createdDate, todayKey()) >= GOAL_DONE_MIN_NIGHTS
         const viaTask = (g.milestones || []).filter((m) => m.viaTask).length >= GOAL_DONE_MIN_TASK_MILESTONES

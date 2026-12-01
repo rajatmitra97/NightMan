@@ -111,6 +111,26 @@ describe('completeGoal', () => {
   })
 })
 
+describe('lifecycle guards', () => {
+  it('paused finish goal cannot complete', () => {
+    const { id } = S().addGoal(draft())
+    S().pauseGoal(id)
+    expect(S().completeGoal(id)).toEqual({ ok: false, reason: 'paused' })
+  })
+  it('retiring a done or dropped ongoing goal is closed, no journal', () => {
+    const a = S().addGoal(draft({ kind: 'ongoing', perWeek: 3 }))
+    S().dropGoal(a.id, 'x')
+    const n = S().journal.length
+    expect(S().retireGoal(a.id)).toEqual({ ok: false, reason: 'closed' })
+    expect(S().journal).toHaveLength(n)
+  })
+  it('dropGoal with blank reason has no trailing colon', () => {
+    const { id } = S().addGoal(draft({ title: 'Big' }))
+    S().dropGoal(id, '   ')
+    expect(S().journal[0].text).toBe('Dropped goal "Big".')
+  })
+})
+
 describe('retire / milestones', () => {
   it('retireGoal fails on finish goal, works on ongoing with no XP', () => {
     const a = S().addGoal(draft())
