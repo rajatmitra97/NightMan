@@ -621,7 +621,7 @@ export const MUTATION_BOSS_HP = 100 // each mutation adds this much to the weekl
 // icon = lucide-react name — every one verified to exist in 0.417.
 export const TABS = [
   { id: 'mission', label: 'Mission Control', sub: 'OPS', icon: 'Crosshair' },
-  { id: 'board', label: 'Detective Board', sub: 'CONNECT THE DOTS', icon: 'Network' },
+  { id: 'goals', label: 'Goals', sub: 'WHY · PLAN · PROGRESS', icon: 'Target' },
   { id: 'cave', label: 'The Cave', sub: 'ARMORY · R&D', icon: 'Mountain' },
   { id: 'batcomputer', label: 'Batcomputer', sub: 'ANALYTICS · JOURNAL', icon: 'Cpu' },
   { id: 'arkham', label: 'Arkham', sub: 'ROGUE BOSSES', icon: 'Skull' },
@@ -726,7 +726,7 @@ export const CONSOLE_TIPS = [
   ['!prep', 'require 15 minutes of Prep Time (abandoning it after costs ×10)'],
   ['T over a case', 'drop it into the next free slot tonight'],
   ['Ctrl/Cmd + Shift + B', 'swap Bruce Wayne and the Batman'],
-  ['Detective Board', 'plan cores and sub-tasks; drag a sub-task into the routine to execute it'],
+  ['Goals tab', 'set a goal with an if-then plan, track milestones, and turn the next step into a task'],
   ['Lazarus Pit (The Cave)', 'revive a failed case for 150 WC; the green scar stays'],
 ]
 

@@ -24,7 +24,7 @@ import ContextPanel from './components/ContextPanel'
 import DailyBriefing from './components/DailyBriefing'
 import RogueBossFight from './components/RogueBossFight'
 import UtilityBelt from './components/UtilityBelt'
-import DetectiveBoard from './components/DetectiveBoard'
+import GoalsTab from './components/GoalsTab'
 import WayneJournal from './components/WayneJournal'
 import AppliedSciences from './components/AppliedSciences'
 import ArkhamInterrogation from './components/ArkhamInterrogation'
@@ -40,7 +40,8 @@ export default function App() {
   const ensureBoss = useStore((s) => s.ensureBoss)
   const storedTab = useStore((s) => s.activeTab)
   // a tab that no longer exists (e.g. the retired Cell) falls back to Mission Control
-  const activeTab = TABS.some((t) => t.id === storedTab) ? storedTab : 'mission'
+  const mappedTab = storedTab === 'board' ? 'goals' : storedTab
+  const activeTab = TABS.some((t) => t.id === mappedTab) ? mappedTab : 'mission'
   const beltActive = useStore((s) => s.beltActive)
   const mode = useStore((s) => s.mode)
   const muted = useStore((s) => s.muted)
@@ -238,7 +239,7 @@ export default function App() {
                   </>
                 )}
 
-                {activeTab === 'board' && <DetectiveBoard />}
+                {activeTab === 'goals' && <GoalsTab />}
 
                 {activeTab === 'cave' && (
                   <>
