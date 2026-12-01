@@ -27,7 +27,7 @@ export default function WayneJournal() {
     setText('')
   }
 
-  const wayne = mode === 'wayne'
+  const wayne = mode === 'day'
 
   return (
     <Panel

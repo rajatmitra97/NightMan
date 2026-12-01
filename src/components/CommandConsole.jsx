@@ -169,7 +169,7 @@ export default function CommandConsole() {
                   if (e.key === 'Enter') commit()
                   else if (e.key === '?' && !raw) { e.preventDefault(); setHelp((v) => !v) }
                 }}
-                placeholder="Describe the objective…  e.g.  shadow the docks #body !arkham tomorrow !prep"
+                placeholder="Describe the objective…  e.g.  shadow the docks #body !critical tomorrow !prep"
                 className="w-full bg-transparent font-tech text-[26px] font-medium text-bone outline-none placeholder:text-ash/60"
               />
               {/* parsed token chips */}

@@ -49,7 +49,7 @@ export default function FocusLauncher({ task, onClose }) {
               >
                 <Lock size={15} className="shrink-0" />
                 <span>
-                  <span className="block font-display text-[12px] font-semibold tracking-[0.08em]">ARKHAM</span>
+                  <span className="block font-display text-[12px] font-semibold tracking-[0.08em]">CRITICAL</span>
                   <span className="block font-mono text-[9px] leading-tight">tab away = penalty</span>
                 </span>
               </button>

@@ -113,8 +113,8 @@ const freshBoss = (prevId) => {
 /* ═══════════════════════════════════════════════════════════════════
    OMNIBAR PARSER — turns raw intel into a structured directive.
    Alfred: parsing natural-language field orders into tactical metadata.
-   e.g. "spar with Bane #body !arkham tomorrow daily" →
-        { title:'spar with Bane', sector:'body', threat:'ARKHAM',
+   e.g. "spar with Bane #body !critical tomorrow daily" →
+        { title:'spar with Bane', sector:'body', threat:'CRITICAL',
           schedule:1, recur:'DAILY' }
    ═══════════════════════════════════════════════════════════════════ */
 export function parseIntel(raw, goals = []) {
@@ -285,11 +285,11 @@ export const initialData = () => ({
   notifyPermission: 'default',
   lastFearToxin: 0,
   // Cowl Toggle
-  mode: 'batman', // 'wayne' | 'batman'
+  mode: 'mask', // 'day' | 'mask'
   // Detective Vision — {active, taskId, endsAt, duration}
   focus: null,
   // Arkham Wing
-  rogueStats: { riddler: 0, freeze: 0, ivy: 0, bane: 0 },
+  rogueStats: { fog: 0, frost: 0, lure: 0, weight: 0 },
   // The Armory
   gadgets: [],
   // V5 Oracle Integration
@@ -342,7 +342,7 @@ export const useStore = create(
       commandOpen: false, // Batcomputer Command Console (Cmd+K)
       wizard: null, // goal setup wizard: null | { goalId: string | null }
       contextTaskId: null, // right contextual panel target
-      beltActive: null, // active Utility Belt gadget (e.g. 'batarang')
+      beltActive: null, // active Utility Belt gadget (e.g. 'star')
       hoveredTaskId: null, // task under the cursor, for the 'T' hotkey
 
       /* ───────────────────────── TASKS ───────────────────────── */
@@ -378,7 +378,7 @@ export const useStore = create(
         set((st) => ({ tasks: [t, ...st.tasks] }))
         if (signal) get().setSignal(t.id)
         if (prep) get().requirePrep(t.id)
-        if (threat === 'ARKHAM') get().pushToast('ALFRED', pick(ALFRED.arkham), 'blood')
+        if (threat === 'CRITICAL') get().pushToast('ALFRED', pick(ALFRED.critical), 'blood')
         return t.id
       },
 
@@ -514,7 +514,7 @@ export const useStore = create(
         // Linked to an ACTIVE goal, and worth the link (Medium+ or a routine) → +25%.
         const goal = t.goalId ? findGoal(st.goals, t.goalId) : null
         const linked = !!goal && goal.status === 'active'
-        const worthLink = ['MEDIUM', 'HIGH', 'ARKHAM'].includes(t.threat) || t.recur !== RECUR.NONE
+        const worthLink = ['MEDIUM', 'HIGH', 'CRITICAL'].includes(t.threat) || t.recur !== RECUR.NONE
         const linkMult = linked && worthLink ? GOAL_LINK_XP_MULT : 1
         const gainedXp = Math.round(meta.xp * mult * xpMult * linkMult)
         const gainedCoins = meta.coins * mult
@@ -561,12 +561,12 @@ export const useStore = create(
 
         const log = [...st.completionLog]
         const dayIdx = log.findIndex((d) => d.date === todayKey())
-        const isArkhamWin = t.threat === 'ARKHAM' ? 1 : 0
+        const isArkhamWin = t.threat === 'CRITICAL' ? 1 : 0
         if (dayIdx >= 0) {
           const day = log[dayIdx]
-          log[dayIdx] = { ...day, points: day.points + dayPoints, count: (day.count || 0) + 1, arkham: (day.arkham || 0) + isArkhamWin }
+          log[dayIdx] = { ...day, points: day.points + dayPoints, count: (day.count || 0) + 1, arkham: (day.critical || 0) + isArkhamWin }
         } else {
-          log.push({ date: todayKey(), points: dayPoints, count: 1, arkham: isArkhamWin })
+          log.push({ date: todayKey(), points: dayPoints, count: 1, critical: isArkhamWin })
         }
 
         const isRoute = t.recur !== RECUR.NONE
@@ -1204,7 +1204,7 @@ export const useStore = create(
       /* ════════════ V8 · AUDIO MUTE ═════════════════════════════ */
       toggleMute: () => set((st) => ({ muted: !st.muted })),
 
-      /* ════════════ V8 · ARKHAM INTERROGATION ═══════════════════ */
+      /* ════════════ V8 · CRITICAL INTERROGATION ═══════════════════ */
       submitInterrogation: (text, failCount) => {
         get().addJournal(text, 'interrogation')
         // writing the debrief refunds half the Joker Chaos the fails cost today
@@ -1237,7 +1237,7 @@ export const useStore = create(
       takeBack: (id) =>
         set((st) => ({ tasks: st.tasks.map((t) => (t.id === id ? { ...t, assignedTo: null, followUpOn: null } : t)) })),
 
-      /* ════════════ ARKHAM MUTATION PROTOCOL ════════════════════ */
+      /* ════════════ CRITICAL MUTATION PROTOCOL ════════════════════ */
       // Run on the rollover tick: any case locked >24h metastasises into a
       // Rogue — and that Rogue FEEDS the weekly boss. The tool itself is
       // never degraded (law 3: penalties cost the city, not the tool).
@@ -1353,9 +1353,9 @@ export const useStore = create(
       /* ════════════════ COWL TOGGLE (duality) ═════════════════════ */
       setMode: (mode) => {
         set({ mode })
-        get().pushToast('ALFRED', pick(mode === 'wayne' ? ALFRED.wayne : ALFRED.batman), mode === 'wayne' ? 'gold' : 'blood')
+        get().pushToast('ALFRED', pick(mode === 'day' ? ALFRED.day : ALFRED.mask), mode === 'day' ? 'gold' : 'blood')
       },
-      toggleMode: () => get().setMode(get().mode === 'batman' ? 'wayne' : 'batman'),
+      toggleMode: () => get().setMode(get().mode === 'mask' ? 'day' : 'mask'),
 
       /* ════════════ DETECTIVE VISION (focus session) ══════════════ */
       startFocus: (taskId, duration = FOCUS_DEFAULT_MS) => {
@@ -1406,7 +1406,7 @@ export const useStore = create(
         get().pushToast('ALFRED', pick(ALFRED.focusBroke), 'chaos')
       },
 
-      /* ════════════ ARKHAM WING (rogue profiling) ═════════════════ */
+      /* ════════════ CRITICAL WING (rogue profiling) ═════════════════ */
       tagFailure: (closedId, rogue) => {
         const st = get()
         set({
@@ -1526,7 +1526,7 @@ export function build365Series(log) {
   for (let i = 364; i >= 0; i--) {
     const key = shiftKey(today, -i)
     const e = map.get(key)
-    out.push({ date: key, points: e?.points || 0, count: e?.count || 0, arkham: e?.arkham || 0 })
+    out.push({ date: key, points: e?.points || 0, count: e?.count || 0, arkham: e?.critical || 0 })
   }
   return out
 }

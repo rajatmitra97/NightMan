@@ -61,28 +61,28 @@ body::after {
   min-height: 100vh;
   transition: background 0.6s ease, filter 0.6s ease;
 }
-.mode-batman {
+.mode-mask {
   background:
     radial-gradient(ellipse at 50% -10%, #2a0807, #060303 62%);
 }
-.mode-batman .glass {
+.mode-mask .glass {
   border-color: rgba(214, 37, 22, 0.4);
 }
 
 /* ═══ THE BILLIONAIRE'S FACADE — Wayne Mode (light, Apple-frosted luxury) ═══
    Batcomputer: surfacing the public persona. Dropping tactical overlays. */
-.mode-wayne {
+.mode-day {
   background: linear-gradient(180deg, #fefefe, #f4f1ec 90%);
   color: #4a4a4f;
 }
-body:has(.mode-wayne) {
+body:has(.mode-day) {
   background: #fefefe;
 }
-body:has(.mode-wayne)::after {
+body:has(.mode-day)::after {
   display: none; /* kill the film grain — reads as dust on the white */
 }
 /* frosted ivory panels — soft shadow, no neon, no scanlines */
-.mode-wayne .glass {
+.mode-day .glass {
   background: rgba(249, 246, 242, 0.78) !important;
   border: 1px solid #e2e2e4 !important;
   background-image: none !important;
@@ -92,64 +92,64 @@ body:has(.mode-wayne)::after {
   -webkit-backdrop-filter: blur(22px);
   backdrop-filter: blur(22px);
 }
-.mode-wayne .hud-corners::before,
-.mode-wayne .hud-corners::after {
+.mode-day .hud-corners::before,
+.mode-day .hud-corners::after {
   display: none !important;
 }
-.mode-wayne .hud-sweep,
-.mode-wayne .hud-scan,
-.mode-wayne .batpanel-scanlines,
-.mode-wayne .dispatch-laser {
+.mode-day .hud-sweep,
+.mode-day .hud-scan,
+.mode-day .batpanel-scanlines,
+.mode-day .dispatch-laser {
   display: none !important;
   background-image: none !important;
 }
 /* light-theme token remap (utility-class overrides win on specificity) */
-.mode-wayne .text-bone { color: #34343a !important; }
-.mode-wayne .text-bone-dim { color: #6e6e74 !important; }
-.mode-wayne .text-ash { color: #9a9aa0 !important; }
-.mode-wayne .text-ash-dim { color: #bcbcc2 !important; }
-.mode-wayne .text-gold,
-.mode-wayne .text-hud,
-.mode-wayne .text-acid { color: #7e7e86 !important; } /* monochrome silver accents */
-.mode-wayne h2 { color: #2e2e34 !important; }
-.mode-wayne .panel-label {
+.mode-day .text-bone { color: #34343a !important; }
+.mode-day .text-bone-dim { color: #6e6e74 !important; }
+.mode-day .text-ash { color: #9a9aa0 !important; }
+.mode-day .text-ash-dim { color: #bcbcc2 !important; }
+.mode-day .text-gold,
+.mode-day .text-hud,
+.mode-day .text-acid { color: #7e7e86 !important; } /* monochrome silver accents */
+.mode-day h2 { color: #2e2e34 !important; }
+.mode-day .panel-label {
   color: #9a9aa0 !important;
   background: #f9f6f2 !important;
   text-shadow: none !important;
 }
-.mode-wayne .bg-void,
-.mode-wayne .bg-void-soft,
-.mode-wayne .bg-void-card,
-.mode-wayne .bg-void-raised { background-color: #f9f6f2 !important; }
-.mode-wayne [class*='border-rule'] { border-color: #e2e2e4 !important; }
-.mode-wayne .border-b,
-.mode-wayne .border-t { border-color: #e2e2e4 !important; }
-.mode-wayne .btn-gold {
+.mode-day .bg-void,
+.mode-day .bg-void-soft,
+.mode-day .bg-void-card,
+.mode-day .bg-void-raised { background-color: #f9f6f2 !important; }
+.mode-day [class*='border-rule'] { border-color: #e2e2e4 !important; }
+.mode-day .border-b,
+.mode-day .border-t { border-color: #e2e2e4 !important; }
+.mode-day .btn-gold {
   background: #2a2a2e !important;
   color: #fefefe !important;
 }
-.mode-wayne .btn-hud {
+.mode-day .btn-hud {
   border-color: #d1d1d3 !important;
   color: #4a4a4f !important;
 }
-.mode-wayne .field {
+.mode-day .field {
   background: #ffffff !important;
   border-color: #e2e2e4 !important;
   color: #34343a !important;
 }
 
-/* ═══ ARKHAM MUTATION PROTOCOL — mutated case rows ═══════════════════════ */
-.mutate-freeze {
+/* ═══ CRITICAL MUTATION PROTOCOL — mutated case rows ═══════════════════════ */
+.mutate-frost {
   border-color: #7ad7ff !important;
   background: rgba(122, 215, 255, 0.1) !important;
   box-shadow: 0 0 20px -3px rgba(122, 215, 255, 0.6), inset 0 0 26px -8px rgba(122, 215, 255, 0.55) !important;
 }
-.mutate-riddler {
+.mutate-fog {
   border-color: #39ff14 !important;
   background: rgba(57, 255, 20, 0.08) !important;
   box-shadow: 0 0 20px -3px rgba(57, 255, 20, 0.55) !important;
 }
-.mutate-scarecrow {
+.mutate-dread {
   border-color: #c9a73a !important;
   background: rgba(201, 167, 58, 0.1) !important;
   box-shadow: 0 0 20px -3px rgba(201, 167, 58, 0.5) !important;

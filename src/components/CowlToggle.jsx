@@ -7,7 +7,7 @@ import { MODES } from '../constants'
 export default function CowlToggle() {
   const mode = useStore((s) => s.mode)
   const toggle = useStore((s) => s.toggleMode)
-  const isBat = mode === 'batman'
+  const isBat = mode === 'mask'
   const m = MODES[mode]
 
   return (

@@ -151,7 +151,7 @@ export function startSoundscape(mode) {
     return
   }
   if (sctx.state === 'suspended') sctx.resume()
-  const isBat = mode !== 'wayne'
+  const isBat = mode !== 'day'
 
   const master = sctx.createGain()
   master.gain.value = 0

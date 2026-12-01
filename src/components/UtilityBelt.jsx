@@ -16,7 +16,7 @@ const asset = (p) => `${import.meta.env.BASE_URL}${p}`
 function GadgetIcon({ gadget }) {
   const [broken, setBroken] = useState(false)
   if (broken) {
-    return <span className="flex h-9 w-9 items-center justify-center font-display text-[22px] text-hud">{gadget.id === 'batarang' ? '➤' : '◆'}</span>
+    return <span className="flex h-9 w-9 items-center justify-center font-display text-[22px] text-hud">{gadget.id === 'star' ? '➤' : '◆'}</span>
   }
   return <img src={asset(GADGET_ASSETS[gadget.id] || '')} alt={gadget.name} onError={() => setBroken(true)} className="pointer-events-none h-9 w-9 object-contain drop-shadow-2xl" />
 }
@@ -40,7 +40,7 @@ export default function UtilityBelt() {
     const tool = GADGET_TOOLS[gadgetId]
     const flash = () => { setSlash({ x: point.x, y: point.y }); setTimeout(() => setSlash(null), 500) }
 
-    if (gadgetId === 'batarang' && slotEl) {
+    if (gadgetId === 'star' && slotEl) {
       if (slotEl.getAttribute('data-state') === 'pending' && slotEl.getAttribute('data-low') === '1') {
         const [wd, mins] = slotEl.getAttribute('data-slot').split(':').map(Number)
         resolveDone(wd, mins); flash()

@@ -28,6 +28,9 @@ export const LEGACY_SIGNATURE = 'WAYNE-OS-DKP'
 // display names stored on the boss and its scars, by new id
 export const BOSS_NAMES = { weight: 'The Weight', entropy: 'Entropy', shadow: 'The Shadow', frost: 'The Frost', dread: 'Dread' }
 
+// hand-offs to the retired fictional roster become a neutral helper name
+export const SIDEKICK_IDS = { nightwing: 'An ally', batgirl: 'An ally', redhood: 'An ally', robin: 'An ally', oracle: 'An ally' }
+
 // Copy each legacy key into its new key when the new one is still empty.
 // The legacy copy stays until dropLegacyKeys() runs after a good load.
 export function moveLegacyKeys(storage = globalThis.localStorage) {

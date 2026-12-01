@@ -9,7 +9,7 @@ import { HEATMAP_LEVELS, HEATMAP_ARKHAM } from '../constants'
 import Panel from './Panel'
 
 function colorFor(cell) {
-  if (cell.arkham > 0) return HEATMAP_ARKHAM
+  if (cell.critical > 0) return HEATMAP_ARKHAM
   let c = HEATMAP_LEVELS[0].color
   for (const lvl of HEATMAP_LEVELS) if (cell.points >= lvl.min) c = lvl.color
   return c
@@ -28,14 +28,14 @@ export default function LongHalloweenHeatmap() {
   const weeks = useMemo(() => toWeeks(series), [series])
 
   const activeDays = series.filter((d) => d.count > 0).length
-  const arkhamNights = series.filter((d) => d.arkham > 0).length
+  const arkhamNights = series.filter((d) => d.critical > 0).length
   const [hover, setHover] = useState(null)
 
   return (
     <Panel
       label="XVII · The Long Halloween"
       title="The Long Halloween"
-      right={`${activeDays} ACTIVE · ${arkhamNights} ARKHAM`}
+      right={`${activeDays} ACTIVE · ${arkhamNights} CRITICAL`}
       className="col-span-12"
       accent="#D62516"
     >
@@ -51,7 +51,7 @@ export default function LongHalloweenHeatmap() {
                   className="h-[11px] w-[11px] rounded-[2px] transition-transform hover:scale-150"
                   style={{
                     background: colorFor(cell),
-                    boxShadow: cell.arkham > 0 ? `0 0 6px ${HEATMAP_ARKHAM}` : cell.points >= 90 ? '0 0 5px #D62516' : 'none',
+                    boxShadow: cell.critical > 0 ? `0 0 6px ${HEATMAP_ARKHAM}` : cell.points >= 90 ? '0 0 5px #D62516' : 'none',
                   }}
                 />
               ))}
@@ -65,7 +65,7 @@ export default function LongHalloweenHeatmap() {
           {hover ? (
             <span>
               <span className="text-bone">{hover.date}</span> — {hover.points} XP · {hover.count} cases
-              {hover.arkham > 0 && <span className="text-blood"> · ARKHAM NIGHT</span>}
+              {hover.critical > 0 && <span className="text-blood"> · CRITICAL NIGHT</span>}
             </span>
           ) : (
             'A year of nights. Each square is one.'

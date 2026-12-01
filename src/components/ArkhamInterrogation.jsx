@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════
-   THE ARKHAM INTERROGATION — end-of-day reckoning.
+   THE CRITICAL INTERROGATION — end-of-day reckoning.
    Fires at 23:30 (or when shutting down with unresolved failures). A
    stark, spotlit box: "You failed X today. Why?" Writing the debrief
    halves the Joker Chaos and files it to the Wayne Journal.
@@ -43,7 +43,7 @@ export default function ArkhamInterrogation({ open, failCount, onClose }) {
             transition={{ type: 'spring', stiffness: 280, damping: 26 }}
             className="relative z-10 w-full max-w-lg text-center"
           >
-            <div className="mb-2 font-display text-[12px] tracking-[0.4em] text-blood">ARKHAM INTERROGATION</div>
+            <div className="mb-2 font-display text-[12px] tracking-[0.4em] text-blood">CRITICAL INTERROGATION</div>
             <h2 className="mb-1 font-serif text-[30px] italic text-bone">
               You failed <span className="text-blood">{failCount}</span> {failCount === 1 ? 'case' : 'cases'} today.
             </h2>

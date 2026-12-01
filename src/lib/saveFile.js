@@ -4,10 +4,10 @@
    against the defaults, and summarised so the user can confirm before
    anything is replaced. Pure functions, no store access.
    ═══════════════════════════════════════════════════════════════════ */
-import { SECTORS, SECTOR_ORDER, THREAT, LEVELS_PER_SECTOR, LEGACY_SIDEKICK_NAMES, GOAL_KINDS } from '../constants'
+import { SECTORS, SECTOR_ORDER, THREAT, LEVELS_PER_SECTOR, GOAL_KINDS } from '../constants'
 
 import { migrateBoard } from './goals'
-import { ID_MAPS, STATE_KEYS, LOG_FIELDS, LEGACY_SIGNATURE, BOSS_NAMES } from './legacyKeys'
+import { ID_MAPS, STATE_KEYS, LOG_FIELDS, LEGACY_SIGNATURE, BOSS_NAMES, SIDEKICK_IDS } from './legacyKeys'
 
 export const SAVE_SIGNATURE = 'VIGIL'
 const SIGNATURES = [SAVE_SIGNATURE, LEGACY_SIGNATURE]
@@ -125,8 +125,8 @@ export function normalizeState(input, defaults) {
   const tasks = Array.isArray(src.tasks) ? src.tasks : []
   data.tasks = tasks.filter(validTask).map((t) => {
     // v1 → v2: cases "delegated" to the retired fictional roster keep a name
-    if (t.assignedTo && LEGACY_SIDEKICK_NAMES[t.assignedTo])
-      return { ...t, assignedTo: LEGACY_SIDEKICK_NAMES[t.assignedTo], followUpOn: t.followUpOn || null }
+    if (t.assignedTo && SIDEKICK_IDS[t.assignedTo])
+      return { ...t, assignedTo: SIDEKICK_IDS[t.assignedTo], followUpOn: t.followUpOn || null }
     return t
   })
   const droppedTasks = tasks.length - data.tasks.length

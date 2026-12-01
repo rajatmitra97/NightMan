@@ -66,14 +66,14 @@ export default function TaskItem({ task, onEdit, onFocus, onAlibi }) {
 
   const meta = THREAT[task.threat]
   const sector = SECTORS[task.sector] || { accent: '#9c5248', name: task.sector }
-  const isArkham = task.threat === 'ARKHAM'
+  const isArkham = task.threat === 'CRITICAL'
   const isSignal = signal?.taskId === task.id
   const rl = recurLabel(task)
   const locked = !!task.locked
   const lowThreat = meta.rank <= 1
   const mutation = task.mutation ? MUTATIONS[task.mutation] : null
   // Utility Belt — Batarang armed: low-level cases become one-click slice targets
-  const sliceable = beltActive === 'batarang' && lowThreat && !task.done && !locked
+  const sliceable = beltActive === 'star' && lowThreat && !task.done && !locked
 
   const handedOff = !!task.assignedTo
 

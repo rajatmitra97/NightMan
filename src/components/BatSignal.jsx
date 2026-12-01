@@ -44,7 +44,7 @@ export default function BatSignal() {
         <>
           <div className="mb-1 font-serif text-[15px] italic text-ash-dim">no priority target.</div>
           <div className="font-display text-[10px] tracking-[0.25em] text-ash">
-            ONE PER NIGHT · HIGH OR ARKHAM CASES · UNANSWERED = 2× PENALTY
+            ONE PER NIGHT · HIGH OR CRITICAL CASES · UNANSWERED = 2× PENALTY
           </div>
         </>
       )}

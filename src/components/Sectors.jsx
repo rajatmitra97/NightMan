@@ -71,7 +71,7 @@ export default function Sectors() {
           <>
             The <em className="not-italic font-light text-bone-dim">Pillars</em>
             <span className="ml-2 font-display text-[11px] tracking-[0.2em]" style={{ color: MODES[mode].accent }}>
-              / {mode === 'wayne' ? 'PUBLIC LIFE' : 'THE CRUSADE'}
+              / {mode === 'day' ? 'PUBLIC LIFE' : 'THE CRUSADE'}
             </span>
           </>
         }

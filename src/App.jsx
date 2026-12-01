@@ -221,7 +221,7 @@ export default function App() {
               : { opacity: 0, scale: 1.12, filter: 'blur(14px)' }
           }
           transition={{ duration: 1.3, ease: [0.16, 1, 0.3, 1] }}
-          className={beltActive === 'batarang' ? 'cursor-crosshair' : ''}
+          className={beltActive === 'star' ? 'cursor-crosshair' : ''}
         >
           {/* ═══ DIRECTIVE 1 — Sidebar · Main view · Right contextual panel ═══ */}
           <div className="flex">
@@ -243,7 +243,7 @@ export default function App() {
 
                 {activeTab === 'goals' && <GoalsTab />}
 
-                {activeTab === 'cave' && (
+                {activeTab === 'lair' && (
                   <>
                     <Sectors />
                     <Armory />
@@ -253,7 +253,7 @@ export default function App() {
                   </>
                 )}
 
-                {activeTab === 'batcomputer' && (
+                {activeTab === 'archive' && (
                   <>
                     <Analytics />
                     <WayneJournal />
@@ -261,7 +261,7 @@ export default function App() {
                   </>
                 )}
 
-                {activeTab === 'arkham' && (
+                {activeTab === 'ward' && (
                   <>
                     <RogueBossFight />
                     <RasPanel />

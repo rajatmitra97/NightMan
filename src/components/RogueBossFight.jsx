@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════
-   THE ARKHAM BOSS FIGHT — a shared weekly health bar.
+   THE CRITICAL BOSS FIGHT — a shared weekly health bar.
    Every closed case wounds the week's escaped Rogue. Deplete the bar
    before Sunday midnight for a permanent XP multiplier. Fail → a scar.
    ═══════════════════════════════════════════════════════════════════ */

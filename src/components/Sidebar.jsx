@@ -37,7 +37,7 @@ export default function Sidebar() {
         {TABS.map((t) => {
           const Icon = ICONS[t.icon] || Crosshair
           const active = activeTab === t.id
-          const alert = t.id === 'arkham' && boss && !boss.defeated
+          const alert = t.id === 'ward' && boss && !boss.defeated
           return (
             <button
               key={t.id}

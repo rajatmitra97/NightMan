@@ -108,8 +108,8 @@ export const THREAT = {
     tw: 'gold',
     tag: 'MAJOR THREAT',
   },
-  ARKHAM: {
-    key: 'ARKHAM',
+  CRITICAL: {
+    key: 'CRITICAL',
     label: 'Arkham-Level',
     rank: 3,
     xp: 40,
@@ -117,12 +117,10 @@ export const THREAT = {
     penalty: 34,
     color: '#D62516', // gotham-blood
     tw: 'blood',
-    tag: 'ARKHAM-LEVEL',
+    tag: 'CRITICAL-LEVEL',
   },
 }
-// TEMPORARY (rebrand Task 2): migrated saves use CRITICAL; Task 3 renames the key for real.
-THREAT.CRITICAL = THREAT.ARKHAM
-export const THREAT_ORDER = ['ARKHAM', 'HIGH', 'MEDIUM', 'LOW']
+export const THREAT_ORDER = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW']
 
 /* ═══════════════════════════════════════════════════════════════════
    PHASE 0 // RULES OF ENGAGEMENT — the exploits are closed.
@@ -135,7 +133,7 @@ export const NIGHT_ENDS_OPTIONS = [0, 1, 2, 3, 4, 5, 6]
 // that its threat is locked, and abandoning it counts as a failure.
 export const INTAKE_GRACE_MS = 10 * 60 * 1000
 // The Bat-Signal: one per night, only for cases worth lighting the sky for.
-export const SIGNAL_THREATS = ['HIGH', 'ARKHAM']
+export const SIGNAL_THREATS = ['HIGH', 'CRITICAL']
 // An unanswered Signal costs this multiple of the case's own penalty.
 export const SIGNAL_MISS_MULT = 2
 
@@ -280,7 +278,7 @@ export const ALFRED = {
     'Well struck, sir. I shall log it in the case file.',
     'One less, Master Wayne. Gotham notices, even if it never thanks you.',
   ],
-  arkham: [
+  critical: [
     'Sir — an Arkham-level threat is loose in your case file. I would not sleep on it.',
   ],
   fail: [
@@ -294,11 +292,11 @@ export const ALFRED = {
     'A full patrol, uninterrupted. This is the work that builds legends, sir.',
     'Ninety minutes of pure focus. Even Ra’s would struggle to mock that.',
   ],
-  wayne: [
+  day: [
     'The board awaits, Master Wayne. Do try to smile for the cameras.',
     'A Wayne Enterprises matter, sir. Profitable, if dull.',
   ],
-  batman: [
+  mask: [
     'The cowl suits you tonight, sir. Gotham is restless.',
     'Down to the cave, then. The city will not save itself.',
   ],
@@ -308,16 +306,16 @@ export const ALFRED = {
    COWL TOGGLE — Contextual Duality. Two identities, two schedules.
    ═══════════════════════════════════════════════════════════════════ */
 export const MODES = {
-  wayne: {
-    key: 'wayne',
+  day: {
+    key: 'day',
     label: 'BRUCE WAYNE',
     sub: 'Wayne Enterprises',
     tagline: 'wealth · diplomacy · the public face',
     accent: '#D73423',
     sectors: ['wealth', 'allies', 'soul'],
   },
-  batman: {
-    key: 'batman',
+  mask: {
+    key: 'mask',
     label: 'THE BATMAN',
     sub: 'The Dark Knight Protocol',
     tagline: 'body · mind · the machine · deep work',
@@ -327,8 +325,8 @@ export const MODES = {
 }
 // Which threat levels each identity concerns itself with.
 export const MODE_THREATS = {
-  wayne: ['LOW', 'MEDIUM'], // administrative, diplomatic
-  batman: ['MEDIUM', 'HIGH', 'ARKHAM'], // violence, deep work, extremity
+  day: ['LOW', 'MEDIUM'], // administrative, diplomatic
+  mask: ['MEDIUM', 'HIGH', 'CRITICAL'], // violence, deep work, extremity
 }
 
 /* ═══════════════════════════════════════════════════════════════════
@@ -346,46 +344,46 @@ export const FOCUS_BREAK_XP_PENALTY = 50 // brutal — this is the whole point
 export const FOCUS_BREAK_COIN_PENALTY = 8
 
 /* ═══════════════════════════════════════════════════════════════════
-   ARKHAM WING — personify your failures. Give the obstacle a face.
+   CRITICAL WING — personify your failures. Give the obstacle a face.
    ═══════════════════════════════════════════════════════════════════ */
 export const ROGUES = {
-  riddler: {
-    key: 'riddler',
+  fog: {
+    key: 'fog',
     name: 'The Riddler',
     cause: 'Analysis paralysis · overthinking',
     color: '#00ff41',
     glyph: '?',
   },
-  freeze: {
-    key: 'freeze',
+  frost: {
+    key: 'frost',
     name: 'Mr. Freeze',
     cause: 'Burnout · apathy · the cold',
     color: '#5fd0e6',
     glyph: '❄',
   },
-  ivy: {
-    key: 'ivy',
+  lure: {
+    key: 'lure',
     name: 'Poison Ivy',
     cause: 'Distraction · pleasure · the scroll',
     color: '#46c46e',
     glyph: '✿',
   },
-  bane: {
-    key: 'bane',
+  weight: {
+    key: 'weight',
     name: 'Bane',
     cause: 'Physical exhaustion · broken body',
     color: '#b3681f',
     glyph: '⊗',
   },
 }
-export const ROGUE_ORDER = ['riddler', 'freeze', 'ivy', 'bane']
+export const ROGUE_ORDER = ['fog', 'frost', 'lure', 'weight']
 
 // Ra's adapts his mockery to whichever Rogue defeats you most.
 export const RAS_ROGUE = {
-  riddler: 'You drowned in your own questions. The Riddler did not even need to try.',
-  freeze: 'You went cold. Apathy is a death Mr. Freeze would envy.',
-  ivy: 'You let a plant distract you from your destiny. Pathetic.',
-  bane: 'Your body broke before your will was tested. Bane would be ashamed for you.',
+  fog: 'You drowned in your own questions. The Riddler did not even need to try.',
+  frost: 'You went cold. Apathy is a death Mr. Freeze would envy.',
+  lure: 'You let a plant distract you from your destiny. Pathetic.',
+  weight: 'Your body broke before your will was tested. Bane would be ashamed for you.',
 }
 
 /* ═══════════════════════════════════════════════════════════════════
@@ -460,7 +458,7 @@ export const GADGETS = [
   { id: 'grapnel', name: 'Grapnel Gun', class: 'TRAVERSAL', cost: 40, icon: 'Anchor',
     desc: 'Magnesium-grade jump line. Ascend five stories in 1.2 seconds.',
     perk: 'Morale: the city gets smaller.' },
-  { id: 'batarang', name: 'Batarang Mk II', class: 'OFFENSE', cost: 65, icon: 'Send',
+  { id: 'star', name: 'Batarang Mk II', class: 'OFFENSE', cost: 65, icon: 'Send',
     desc: 'Balanced tri-edge, returns to hand. Now with a tracer payload.',
     perk: 'Marks a target. It cannot hide.' },
   { id: 'smoke', name: 'Smoke Pellets', class: 'EVASION', cost: 55, icon: 'Cloud',
@@ -475,10 +473,10 @@ export const GADGETS = [
   { id: 'emp', name: 'EMP Charge', class: 'SABOTAGE', cost: 140, icon: 'Zap',
     desc: 'Localized pulse. Every camera on the block goes dark.',
     perk: 'Surveillance is now optional.' },
-  { id: 'cape', name: 'Memory-Cloth Cape', class: 'MOBILITY', cost: 175, icon: 'Bird',
+  { id: 'cloak', name: 'Memory-Cloth Cape', class: 'MOBILITY', cost: 175, icon: 'Bird',
     desc: 'Rigidifies on current. Gliding is just falling with intent.',
     perk: 'Arrive from above. Always above.' },
-  { id: 'tumbler', name: 'Tumbler Ignition', class: 'VEHICLE', cost: 240, icon: 'Car',
+  { id: 'rider', name: 'Tumbler Ignition', class: 'VEHICLE', cost: 240, icon: 'Car',
     desc: 'It was designed as a bridging vehicle. It does not need the bridge.',
     perk: 'The Batmobile answers to you.' },
 ]
@@ -499,7 +497,7 @@ export const STATUS_ORDER = ['backlog', 'patrol', 'incarcerated']
 export const CONSOLE_THREATS = [
   { key: 'LOW', label: 'STREET' },
   { key: 'HIGH', label: 'ROGUE' },
-  { key: 'ARKHAM', label: 'ARKHAM' },
+  { key: 'CRITICAL', label: 'CRITICAL' },
 ]
 
 // ── Omnibar parser token tables ──────────────────────────────────────
@@ -514,7 +512,7 @@ export const SECTOR_TOKENS = {
 }
 // !tokens → threat level.
 export const THREAT_TOKENS = {
-  arkham: 'ARKHAM', max: 'ARKHAM',
+  critical: 'CRITICAL', crit: 'CRITICAL', max: 'CRITICAL',
   rogue: 'HIGH', high: 'HIGH', major: 'HIGH',
   street: 'LOW', low: 'LOW', minor: 'LOW',
   medium: 'MEDIUM', standard: 'MEDIUM',
@@ -584,35 +582,31 @@ export const ORACLE_OVERRIDE = [
    overdue lock only until its follow-up night.
    ═══════════════════════════════════════════════════════════════════ */
 export const HANDOFF_DEFAULT_NIGHTS = 2
-// Names the retired fictional roster used, for migrating old saves.
-export const LEGACY_SIDEKICK_NAMES = {
-  nightwing: 'Nightwing', batgirl: 'Batgirl', redhood: 'Red Hood', robin: 'Robin', oracle: 'Oracle',
-}
 
 /* ═══════════════════════════════════════════════════════════════════
-   THE ARKHAM MUTATION PROTOCOL — overdue cases metastasise into Rogues.
+   THE CRITICAL MUTATION PROTOCOL — overdue cases metastasise into Rogues.
    A case left >24h overdue mutates and FEEDS the weekly boss (more HP).
    Penalties cost the city, never the tool: no UI debuffs.
    ═══════════════════════════════════════════════════════════════════ */
 export const MUTATION_AGE_MS = 24 * 60 * 60 * 1000 // 24h overdue → mutation
 export const MUTATIONS = {
-  freeze: {
-    id: 'freeze', rogue: 'Mr. Freeze', color: '#7ad7ff', cls: 'mutate-freeze',
+  frost: {
+    id: 'frost', rogue: 'Mr. Freeze', color: '#7ad7ff', cls: 'mutate-frost',
     debuff: 'feeds the weekly boss',
     taunt: 'You left it to rot — now everything freezes. Tonight, revenge is best served cold.',
   },
-  riddler: {
-    id: 'riddler', rogue: 'The Riddler', color: '#39ff14', cls: 'mutate-riddler',
+  fog: {
+    id: 'fog', rogue: 'The Riddler', color: '#39ff14', cls: 'mutate-fog',
     debuff: 'feeds the weekly boss',
     taunt: 'Riddle me this: what rots if ignored and scrambles your mind? This case.',
   },
-  scarecrow: {
-    id: 'scarecrow', rogue: 'Scarecrow', color: '#c9a73a', cls: 'mutate-scarecrow',
+  dread: {
+    id: 'dread', rogue: 'Scarecrow', color: '#c9a73a', cls: 'mutate-dread',
     debuff: 'feeds the weekly boss',
     taunt: 'Your procrastination smells of fear. Let me amplify it.',
   },
 }
-export const MUTATION_IDS = ['freeze', 'riddler', 'scarecrow']
+export const MUTATION_IDS = ['frost', 'fog', 'dread']
 export const MUTATION_BOSS_HP = 100 // each mutation adds this much to the weekly boss
 
 /* ═══════════════════════════════════════════════════════════════════
@@ -624,9 +618,9 @@ export const MUTATION_BOSS_HP = 100 // each mutation adds this much to the weekl
 export const TABS = [
   { id: 'mission', label: 'Mission Control', sub: 'OPS', icon: 'Crosshair' },
   { id: 'goals', label: 'Goals', sub: 'WHY · PLAN · PROGRESS', icon: 'Target' },
-  { id: 'cave', label: 'The Cave', sub: 'ARMORY · R&D', icon: 'Mountain' },
-  { id: 'batcomputer', label: 'Batcomputer', sub: 'ANALYTICS · JOURNAL', icon: 'Cpu' },
-  { id: 'arkham', label: 'Arkham', sub: 'ROGUE BOSSES', icon: 'Skull' },
+  { id: 'lair', label: 'The Cave', sub: 'ARMORY · R&D', icon: 'Mountain' },
+  { id: 'archive', label: 'Batcomputer', sub: 'ANALYTICS · JOURNAL', icon: 'Cpu' },
+  { id: 'ward', label: 'Arkham', sub: 'ROGUE BOSSES', icon: 'Skull' },
 ]
 
 // ── Daily Alfred Briefing ────────────────────────────────────────────
@@ -637,26 +631,26 @@ export const ALFRED_BRIEF_OPEN = [
 
 // ── Weekly Rogue Boss Fight ──────────────────────────────────────────
 // Damage per completed task, by threat rank (0–3).
-export const BOSS_DAMAGE = [10, 20, 35, 50] // LOW, MEDIUM, HIGH, ARKHAM
+export const BOSS_DAMAGE = [10, 20, 35, 50] // LOW, MEDIUM, HIGH, CRITICAL
 export const BOSSES = [
-  { id: 'bane', name: 'Bane', maxHp: 1000, color: '#b8341c', tag: 'THE BREAKER OF BATS' },
-  { id: 'joker', name: 'The Joker', maxHp: 1200, color: '#39ff14', tag: 'AGENT OF CHAOS' },
-  { id: 'ras', name: "Ra's al Ghul", maxHp: 1400, color: '#8a2be2', tag: 'THE DEMON\'S HEAD' },
-  { id: 'freeze', name: 'Mr. Freeze', maxHp: 900, color: '#7ad7ff', tag: 'COLD-BLOODED' },
-  { id: 'scarecrow', name: 'Scarecrow', maxHp: 1100, color: '#c9a73a', tag: 'MASTER OF FEAR' },
+  { id: 'weight', name: 'Bane', maxHp: 1000, color: '#b8341c', tag: 'THE BREAKER OF BATS' },
+  { id: 'entropy', name: 'The Joker', maxHp: 1200, color: '#39ff14', tag: 'AGENT OF CHAOS' },
+  { id: 'shadow', name: "Ra's al Ghul", maxHp: 1400, color: '#8a2be2', tag: 'THE DEMON\'S HEAD' },
+  { id: 'frost', name: 'Mr. Freeze', maxHp: 900, color: '#7ad7ff', tag: 'COLD-BLOODED' },
+  { id: 'dread', name: 'Scarecrow', maxHp: 1100, color: '#c9a73a', tag: 'MASTER OF FEAR' },
 ]
 export const BOSS_BUFF_STEP = 0.1 // +10% permanent XP per boss defeated
 
 // ── The Utility Belt — gadget id → isometric PNG asset ───────────────
 export const GADGET_ASSETS = {
   grapnel: 'assets/gadgets/grapnel.png',
-  batarang: 'assets/gadgets/batarang.png',
+  star: 'assets/gadgets/star.png',
   smoke: 'assets/gadgets/smoke-pellet.png',
   gel: 'assets/gadgets/explosive-gel.png',
   optics: 'assets/gadgets/optics.png',
   emp: 'assets/gadgets/emp.png',
-  cape: 'assets/gadgets/cape.png',
-  tumbler: 'assets/gadgets/tumbler.png',
+  cloak: 'assets/gadgets/cloak.png',
+  rider: 'assets/gadgets/rider.png',
 }
 
 /* ═══════════════════════════════════════════════════════════════════
@@ -700,12 +694,12 @@ export const CATEGORY_ANCHORS = {
 }
 
 /* ═══════════════════════════════════════════════════════════════════
-   V9 // THE ARKHAM INTERROGATION PROTOCOL
+   V9 // THE CRITICAL INTERROGATION PROTOCOL
    ═══════════════════════════════════════════════════════════════════ */
 
 // ── Utility Belt drag-tools ──────────────────────────────────────────
 export const GADGET_TOOLS = {
-  batarang: { verb: 'SLICE', target: 'pending low-threat case → instant COMPLETE', color: '#D62516' },
+  star: { verb: 'SLICE', target: 'pending low-threat case → instant COMPLETE', color: '#D62516' },
   smoke: { verb: 'VANISH', target: 'a FAILED case → forgive, reset to PENDING', color: '#9c5248' },
 }
 
@@ -722,7 +716,7 @@ export const TOAST_MS = 4500
 // ── Command Console field manual (the old Arkham Cell tips, minus the cell)
 export const CONSOLE_TIPS = [
   ['#body #mind #wealth #allies #soul #machine', 'file the case under a sector'],
-  ['!low !medium !high !arkham', 'set the threat level'],
+  ['!low !medium !high !critical', 'set the threat level'],
   ['tonight · tomorrow', 'schedule the night it belongs to'],
   ['daily · weekly · every mon wed fri', 'make it a patrol route'],
   ['!prep', 'require 15 minutes of Prep Time (abandoning it after costs ×10)'],
