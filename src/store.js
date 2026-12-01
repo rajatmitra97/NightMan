@@ -336,6 +336,7 @@ export const useStore = create(
       // ── transient UI state (never persisted — see partialize) ──
       toasts: [], // {id, label, text, tone}
       commandOpen: false, // Batcomputer Command Console (Cmd+K)
+      wizard: null, // goal setup wizard: null | { goalId: string | null }
       contextTaskId: null, // right contextual panel target
       beltActive: null, // active Utility Belt gadget (e.g. 'batarang')
       hoveredTaskId: null, // task under the cursor, for the 'T' hotkey
@@ -1260,6 +1261,8 @@ export const useStore = create(
       },
 
       /* ════════════ V5 · COMMAND CONSOLE (Cmd+K) ═════════════════ */
+      openWizard: (goalId = null) => set({ wizard: { goalId } }),
+      closeWizard: () => set({ wizard: null }),
       openCommand: () => set({ commandOpen: true }),
       closeCommand: () => set({ commandOpen: false }),
       toggleCommand: () => set((st) => ({ commandOpen: !st.commandOpen })),

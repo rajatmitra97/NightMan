@@ -239,3 +239,16 @@ describe('goal rewards in completeTask', () => {
     expect(S().completionLog.at(-1).points).toBe(r.gainedXp + WEEK_MET_BONUS_XP)
   })
 })
+
+describe('wizard UI state', () => {
+  it('opens and closes, and is not persisted', async () => {
+    const { PERSISTED_KEYS } = await import('./store')
+    expect(PERSISTED_KEYS).not.toContain('wizard')
+    S().openWizard()
+    expect(S().wizard).toEqual({ goalId: null })
+    S().openWizard('g1')
+    expect(S().wizard).toEqual({ goalId: 'g1' })
+    S().closeWizard()
+    expect(S().wizard).toBeNull()
+  })
+})

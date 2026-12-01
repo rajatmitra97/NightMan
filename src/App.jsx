@@ -29,6 +29,7 @@ import WayneJournal from './components/WayneJournal'
 import AppliedSciences from './components/AppliedSciences'
 import ArkhamInterrogation from './components/ArkhamInterrogation'
 import HarveyDeal from './components/HarveyDeal'
+import GoalWizard from './components/GoalWizard'
 import { startSoundscape, stopSoundscape } from './lib/ambientAudio'
 import { INTERROGATION_HOUR, INTERROGATION_MIN } from './constants'
 
@@ -196,6 +197,7 @@ export default function App() {
         <UtilityBelt />
         <ArkhamInterrogation open={showInterro} failCount={failsToday} onClose={() => setShowInterro(false)} />
         <HarveyDeal />
+        <GoalWizard />
 
         {/* Cowl-swap glitch flash (Directive 3) */}
         {glitch && (
