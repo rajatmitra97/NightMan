@@ -729,3 +729,23 @@ export const CONSOLE_TIPS = [
   ['Detective Board', 'plan cores and sub-tasks; drag a sub-task into the routine to execute it'],
   ['Lazarus Pit (The Cave)', 'revive a failed case for 150 WC; the green scar stays'],
 ]
+
+// ── Goal layer ───────────────────────────────────────────────────────
+export const GOAL_CAP = 3
+export const GOAL_LINK_XP_MULT = 1.25
+export const MILESTONE_BONUS_XP = 40
+export const WEEK_MET_BONUS_XP = 30
+export const GOAL_DONE_XP = 150
+export const GOAL_DONE_COINS = 20
+export const GOAL_DONE_MIN_NIGHTS = 7
+export const GOAL_DONE_MIN_TASK_MILESTONES = 2
+export const PACE_SLACK = 0.10
+export const CAPACITY_WINDOW = 14
+export const CAPACITY_MIN_NIGHTS = 7
+export const OVERLOAD_RATIO = 1.2
+export const OVERLOAD_FLOOR = 3
+export const MAX_MILESTONES_PER_WEEK = 7
+export const ONGOING_HEADROOM = 2
+export const PER_WEEK_MIN = 1
+export const PER_WEEK_MAX = 14
+export const GOAL_KINDS = ['finish', 'ongoing']
