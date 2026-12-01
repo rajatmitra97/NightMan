@@ -4,7 +4,7 @@
    as you climb tiers 1–5. Subtle 3D mouse-tracking via Framer Motion
    motion values; dramatic AnimatePresence swap on level-up; CRT scanlines.
    ═══════════════════════════════════════════════════════════════════ */
-import { useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import {
   AnimatePresence,
   motion,
@@ -12,8 +12,9 @@ import {
   useSpring,
   useTransform,
 } from 'framer-motion'
-import { useStore, selectTiers, selectCompositeLevel } from '../store'
-import { STAGES, MODES } from '../constants'
+import { useStore, selectTiers, selectCompositeLevel, selectStage } from '../store'
+import { MODES } from '../constants'
+import Emblem from './Emblem'
 
 // Resolve through Vite's base so assets work in dev AND on GitHub Pages.
 const asset = (p) => `${import.meta.env.BASE_URL}${p}`
@@ -86,7 +87,8 @@ export default function HeroPanel() {
   const mode = useStore((s) => s.mode)
   const { empireLevel, machineLevel, bodyLevel } = selectTiers({ sectors })
   const total = selectCompositeLevel({ sectors })
-  const stage = currentStage(total)
+  const me = useStore((st) => st.identity)
+  const stage = useMemo(() => selectStage({ identity: me }, total), [me, total])
   const identity = MODES[mode]
 
   // raw pointer position, -0.5 … 0.5 within the panel
@@ -165,7 +167,10 @@ export default function HeroPanel() {
             <div className="font-display text-[11px] font-semibold tracking-[0.35em]" style={{ color: identity.accent }}>
               {identity.label}
             </div>
-            <div className="font-serif text-[24px] italic leading-tight text-bone">{stage.codename}</div>
+            <div className="flex items-center gap-2 font-serif text-[24px] italic leading-tight text-bone">
+              <Emblem id={me.emblem} color={me.accent} size={26} glow />
+              {stage.codename}
+            </div>
             <div className="font-mono text-[10px] tracking-[0.1em] text-ash">— {stage.stage} —</div>
           </div>
           <div className="text-right">

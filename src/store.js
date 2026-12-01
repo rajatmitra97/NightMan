@@ -57,6 +57,11 @@ import {
   ALERT_CAP_PER_NIGHT,
   HANDOFF_DEFAULT_NIGHTS,
   GOAL_CAP,
+  STAGES,
+  EMBLEMS,
+  ACCENTS,
+  IDENTITY_NAME_MIN,
+  IDENTITY_NAME_MAX,
   GOAL_DONE_XP,
   GOAL_DONE_COINS,
   GOAL_DONE_MIN_NIGHTS,
@@ -189,6 +194,17 @@ const freshSectors = () =>
 const NOT_FOUND = { ok: false, reason: 'not_found' }
 const newMilestone = (m) => ({ id: uid(), done: false, doneDate: null, paid: false, viaTask: false, ...m })
 export const activeGoals = (st) => (st.goals || []).filter((g) => g.status === 'active')
+
+// The one-time "who are you training to become?" step.
+export const shouldOnboard = (st) => !st.identity?.onboarded
+
+// Codename stage for a total mastery; the final stage is the user's own name.
+export function selectStage(st, total) {
+  let cur = STAGES[0]
+  for (const s of STAGES) if (total >= s.at) cur = s
+  if (cur === STAGES[STAGES.length - 1]) return { ...cur, codename: (st.identity?.name || cur.codename).toUpperCase() }
+  return cur
+}
 const patchGoal = (id, fn) =>
   useStore.setState((st) => ({ goals: st.goals.map((g) => (g.id === id ? { ...g, ...fn(g) } : g)) }))
 function applyXp(sectors, sectorKey, deltaXp) {
@@ -1270,6 +1286,21 @@ export const useStore = create(
         wizard: { goalId, nonce: ++wizardNonce, ...(opts.step ? { step: opts.step } : {}) },
       }),
       closeWizard: () => set({ wizard: null }),
+
+      /* ════════════ ALTER EGO (rebrand) ═══════════════════════════ */
+      // Returns { ok } or { ok:false, reason:'name'|'emblem'|'accent' }.
+      setIdentity: ({ name, emblem, accent }) => {
+        const n = (name || '').trim()
+        if (n.length < IDENTITY_NAME_MIN || n.length > IDENTITY_NAME_MAX) return { ok: false, reason: 'name' }
+        if (!EMBLEMS.includes(emblem)) return { ok: false, reason: 'emblem' }
+        if (!ACCENTS.includes(accent)) return { ok: false, reason: 'accent' }
+        set({ identity: { name: n, emblem, accent, onboarded: true }, identityOpen: false })
+        return { ok: true }
+      },
+      skipIdentity: () => set((st) => ({ identity: { ...st.identity, onboarded: true }, identityOpen: false })),
+      openIdentity: () => set({ identityOpen: true }),
+      closeIdentity: () => set({ identityOpen: false }),
+
       openCommand: () => set({ commandOpen: true }),
       closeCommand: () => set({ commandOpen: false }),
       toggleCommand: () => set((st) => ({ commandOpen: !st.commandOpen })),

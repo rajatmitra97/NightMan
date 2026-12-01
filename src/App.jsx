@@ -31,6 +31,7 @@ import Workshop from './components/Workshop'
 import WardDebrief from './components/WardDebrief'
 import WagerPanel from './components/WagerPanel'
 import GoalWizard from './components/GoalWizard'
+import IdentityModal, { AlterEgoCard } from './components/IdentityModal'
 import { startSoundscape, stopSoundscape } from './lib/ambientAudio'
 import { INTERROGATION_HOUR, INTERROGATION_MIN } from './constants'
 
@@ -200,6 +201,7 @@ export default function App() {
         <WardDebrief open={showInterro} failCount={failsToday} onClose={() => setShowInterro(false)} />
         <WagerPanel />
         <GoalWizard />
+        <IdentityModal ready={introDone} />
 
         {/* Mask-swap glitch flash (Directive 3) */}
         {glitch && (
@@ -245,6 +247,7 @@ export default function App() {
 
                 {activeTab === 'lair' && (
                   <>
+                    <AlterEgoCard />
                     <Sectors />
                     <Armory />
                     <Workshop />

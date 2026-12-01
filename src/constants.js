@@ -746,3 +746,9 @@ export const ONGOING_HEADROOM = 2
 export const PER_WEEK_MIN = 1
 export const PER_WEEK_MAX = 14
 export const GOAL_KINDS = ['finish', 'ongoing']
+
+// ── Alter ego (rebrand) — the identity the user is training to become ─
+export const EMBLEMS = ['lantern', 'keystone', 'compass', 'owl', 'crescent', 'feather']
+export const ACCENTS = ['#D73423', '#3fb8c9', '#d9a441', '#8bc34a', '#b388ff']
+export const IDENTITY_NAME_MIN = 2
+export const IDENTITY_NAME_MAX = 24

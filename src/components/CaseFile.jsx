@@ -17,7 +17,7 @@ import AlibiModal from './AlibiModal'
 const TABS = [
   { key: 'open', label: 'Open' },
   { key: 'intel', label: 'Intel' },
-  { key: 'critical', label: 'The Ward' },
+  { key: 'critical', label: 'Critical' },
   { key: 'routes', label: 'Patrols' },
   { key: 'closed', label: 'Closed' },
 ]

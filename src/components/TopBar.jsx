@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Bell, BellOff, Coins, Volume2, VolumeX } from 'lucide-react'
 import { useStore } from '../store'
 import MaskToggle from './MaskToggle'
+import Emblem from './Emblem'
 
 export default function TopBar() {
   const [now, setNow] = useState(new Date())
@@ -10,6 +11,8 @@ export default function TopBar() {
   const requestNotify = useStore((s) => s.requestNotify)
   const muted = useStore((s) => s.muted)
   const toggleMute = useStore((s) => s.toggleMute)
+  const me = useStore((s) => s.identity)
+  const openIdentity = useStore((s) => s.openIdentity)
 
   useEffect(() => {
     const t = setInterval(() => setNow(new Date()), 1000)
@@ -23,11 +26,14 @@ export default function TopBar() {
   return (
     <header className="grid grid-cols-[1fr_auto_1fr] items-center gap-8 border-b border-rule px-6 py-4 md:px-9">
       <div>
-        <div className="font-display text-[30px] font-bold tracking-[0.12em] text-bone">
-          VIGIL<span className="text-gold">.</span>
+        <div className="flex items-center gap-3 font-display text-[30px] font-bold tracking-[0.12em] text-bone">
+          <button type="button" onClick={openIdentity} title="Change your alter ego" className="rounded-sm">
+            <Emblem id={me.emblem} color={me.accent} size={30} glow />
+          </button>
+          <span>VIGIL<span className="text-gold">.</span></span>
         </div>
         <div className="-mt-0.5 font-tech text-[14px] uppercase tracking-[0.18em] text-ash">
-          become who you're training to be
+          {me.name} · becoming who you're training to be
         </div>
       </div>
 
@@ -50,7 +56,7 @@ export default function TopBar() {
         </button>
         <button
           onClick={requestNotify}
-          title={granted ? 'The Keeper is watching' : 'Enable the Keeper notifications'}
+          title={granted ? 'The Keeper is watching' : 'Enable Keeper notifications'}
           className={`rounded border px-2 py-1.5 transition ${
             granted
               ? 'border-gold/60 text-gold'

@@ -1,9 +1,8 @@
 /* ═══════════════════════════════════════════════════════════════════
-   THE CORTICAL SYNC — "Mind of the Bat" boot sequence.
-   Beats: the mask bleeds out of Vantablack → a HUD locks on and the
+   THE CORTICAL SYNC — the boot sequence.
+   Beats: your emblem bleeds out of Vantablack → a HUD locks on and the
    neural bridge syncs → the camera PLUNGES through the eye down a synaptic
-   warp tunnel → a white impact flash → the OS blooms up from inside his mind.
-   The Keeper: initiating neural bridge to Master you's cerebral cortex…
+   warp tunnel → a white impact flash → the OS blooms up from inside your mind.
 
    ⚠ Easing note: Framer/CSS cubic-bezier X control points MUST be in [0,1].
    The earlier curve [0.6,0.01,-0.05,0.9] had a negative X (-0.05) and threw
@@ -12,6 +11,8 @@
    ═══════════════════════════════════════════════════════════════════ */
 import { useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
+import { useStore } from '../store'
+import Emblem from './Emblem'
 
 // Heavy, cinematic, non-linear — but range-valid. easeInOutQuint-ish.
 const DIVE_EASE = [0.83, 0, 0.17, 1]
@@ -22,12 +23,11 @@ const DIVE_MS = 1600 // the plunge into the eye
 
 // Transform-origin pinned to the eye line. Percentages → responsive everywhere.
 const EYE_ORIGIN = '50% 38%'
-const HEAD_SRC = `${import.meta.env.BASE_URL}assets/emblem.webp`
 
 export default function IntroSequence({ onReveal, onComplete }) {
   const [phase, setPhase] = useState('sync') // 'sync' | 'dive'
   const [sync, setSync] = useState(0) // neural-bridge % readout
-  const [brokenImg, setBrokenImg] = useState(false)
+  const identity = useStore((st) => st.identity)
   const finished = useRef(false)
   const revealed = useRef(false)
   const diving = phase === 'dive'
@@ -140,18 +140,10 @@ export default function IntroSequence({ onReveal, onComplete }) {
           animate={{ opacity: diving ? [0.6, 1] : [0.35, 0.7, 0.35], scale: diving ? 1.5 : [1, 1.06, 1] }}
           transition={{ duration: diving ? DIVE_MS / 1000 : 3, repeat: diving ? 0 : Infinity, ease: 'easeInOut' }}
         />
-        {brokenImg ? (
-          <FallbackEmblem />
-        ) : (
-          <img
-            src={HEAD_SRC}
-            alt=""
-            draggable={false}
-            onError={() => setBrokenImg(true)}
-            className="relative max-h-[84vh] max-w-[90vw] object-contain"
-            style={{ filter: 'drop-shadow(0 0 70px rgba(0,0,0,0.95)) drop-shadow(0 0 24px rgba(214,37,22,0.25))' }}
-          />
-        )}
+        {/* the user's own emblem, in their accent */}
+        <div className="relative" style={{ filter: 'drop-shadow(0 0 70px rgba(0,0,0,0.95))' }}>
+          <Emblem id={identity.emblem} color={identity.accent} size={Math.round(Math.min(window.innerHeight * 0.5, window.innerWidth * 0.6))} glow />
+        </div>
       </motion.div>
 
       {/* 3 · HUD reticle + neural-sync readout — fades as the dive starts */}
@@ -234,18 +226,3 @@ function Reticle() {
   )
 }
 
-/* Vector mask fallback (the emblem art is drawn in code). */
-function FallbackEmblem() {
-  return (
-    <svg viewBox="0 0 200 200" className="relative h-[62vh] w-auto" style={{ filter: 'drop-shadow(0 0 50px rgba(214,37,22,0.3))' }}>
-      <path
-        d="M40 70c0-28 24-46 60-46s60 18 60 46c0 10-2 16-2 24 6 8 10 18 10 30 0 26-30 48-68 48s-68-22-68-48c0-12 4-22 10-30 0-8-2-14-2-24z"
-        fill="#0b0b11" stroke="#1d1d2a" strokeWidth="2"
-      />
-      <path d="M52 40 L66 8 L80 44 Z" fill="#0b0b11" stroke="#1d1d2a" strokeWidth="2" />
-      <path d="M148 40 L134 8 L120 44 Z" fill="#0b0b11" stroke="#1d1d2a" strokeWidth="2" />
-      <path d="M70 96 l26 -6 0 14 -26 4 z" fill="#D62516" />
-      <path d="M130 96 l-26 -6 0 14 26 4 z" fill="#D62516" />
-    </svg>
-  )
-}
