@@ -18,7 +18,7 @@ export default function DispatchGrid() {
   const tasks = useStore((s) => s.tasks)
   const schedule = useStore((s) => s.schedule)
   const resolutions = useStore((s) => s.slotResolutions)
-  const boardSubs = useStore((s) => s.boardSubs)
+  const goals = useStore((s) => s.goals)
   const assignSlot = useStore((s) => s.assignSlot)
   const clearSlot = useStore((s) => s.clearSlot)
   const resolveDone = useStore((s) => s.resolveSlotDone)
@@ -164,7 +164,7 @@ export default function DispatchGrid() {
                           <motion.div
                             key={task.id} layout
                             initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.85 }}
-                            onMouseEnter={() => { setHovered(task.id); setWhisper({ key, task, subs: boardSubs.filter((s) => task.coreId && s.coreId === task.coreId) }) }}
+                            onMouseEnter={() => { setHovered(task.id); setWhisper({ key, task, subs: (goals.find((g) => g.id === task.goalId)?.milestones) || [] }) }}
                             onMouseLeave={() => { setHovered(null); setWhisper((w) => (w && w.key === key ? null : w)) }}
                             className={`group relative flex h-full w-full items-center gap-1 rounded px-1.5 py-1 ${task.lazarusScar ? 'ring-1 ring-[#39ff14]' : ''}`}
                             style={{ background: `${meta.color}22`, borderLeft: `3px solid ${task.lazarusScar ? '#39ff14' : meta.color}`, boxShadow: task.lazarusScar ? '0 0 12px -4px #39ff14' : undefined }}

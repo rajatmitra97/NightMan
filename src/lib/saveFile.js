@@ -6,6 +6,8 @@
    ═══════════════════════════════════════════════════════════════════ */
 import { SECTORS, SECTOR_ORDER, THREAT, LEVELS_PER_SECTOR, LEGACY_SIDEKICK_NAMES } from '../constants'
 
+import { migrateBoard } from './goals'
+
 export const SAVE_SIGNATURE = 'WAYNE-OS-DKP'
 
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v)
@@ -81,6 +83,15 @@ export function normalizeState(input, defaults) {
   })
   const droppedTasks = tasks.length - data.tasks.length
   if (droppedTasks) warnings.push(`${droppedTasks} damaged open case(s) skipped`)
+
+  // Detective Board → goals. Board keys are not in the defaults any more, so
+  // they must be read from the raw input here, before they are dropped.
+  if (Array.isArray(src.boardCores) && !Array.isArray(src.goals)) {
+    ;({ goals: data.goals, tasks: data.tasks } = migrateBoard(
+      { boardCores: src.boardCores, boardSubs: Array.isArray(src.boardSubs) ? src.boardSubs : [], tasks: data.tasks },
+      defaults.lastSeen
+    ))
+  }
 
   const closed = Array.isArray(src.closedTasks) ? src.closedTasks : []
   data.closedTasks = closed.filter((t) => isObj(t) && typeof t.title === 'string')

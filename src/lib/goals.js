@@ -170,3 +170,37 @@ export function ongoingTargetHint(perWeek, sector, closedTasks, firstNight, toda
   const recent = Math.round(n / 2)
   return perWeek > recent + ONGOING_HEADROOM ? { suggest: recent + 1 } : null
 }
+
+// One-off save migration: Detective Board cores/subs → goals/milestones, and
+// task.coreId → task.goalId. Everything already happened, so it is all marked
+// paid (no retroactive rewards). Old cores become paused goals awaiting a plan.
+export function migrateBoard(src, today) {
+  const { boardCores = [], boardSubs = [], tasks = [] } = src || {}
+  const goals = boardCores.filter((c) => c && typeof c === 'object').map((core) => ({
+    id: core.id,
+    title: core.title,
+    sector: core.sector,
+    kind: 'finish',
+    outcome: '',
+    obstacle: { text: '', cause: null },
+    plans: [],
+    status: core.done ? 'done' : 'paused',
+    statusAt: 0,
+    createdAt: 0,
+    createdDate: today,
+    deadline: null,
+    perWeek: null,
+    needsPlan: !core.done,
+    paid: true,
+    weeksPaid: [],
+    milestones: boardSubs
+      .filter((s) => s && s.coreId === core.id)
+      .map((s) => ({ id: s.id, title: s.title, done: !!s.done, doneDate: null, paid: true, viaTask: false })),
+  }))
+  const outTasks = tasks.map((t) => {
+    if (!('coreId' in t)) return t
+    const { coreId, ...rest } = t
+    return coreId ? { ...rest, goalId: coreId } : rest
+  })
+  return { goals, tasks: outTasks }
+}

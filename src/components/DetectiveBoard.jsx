@@ -35,10 +35,12 @@ function Sticky({ src, color, className, children }) {
   )
 }
 
+const EMPTY = [] // board data no longer lives in the store (see goals)
+
 export default function DetectiveBoard() {
   const boardRef = useRef(null)
-  const cores = useStore((s) => s.boardCores)
-  const subs = useStore((s) => s.boardSubs)
+  const cores = useStore((s) => s.boardCores) || EMPTY
+  const subs = useStore((s) => s.boardSubs) || EMPTY
   const schedule = useStore((s) => s.schedule)
   const resolutions = useStore((s) => s.slotResolutions)
   const addCore = useStore((s) => s.addCore)

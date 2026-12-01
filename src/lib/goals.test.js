@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { weekKeyOf, nightsBetween, finishProgress, ongoingProgress, nextAction, findGoal } from './goals'
 import { capacity, tonightLoad, overload, finishSetupIssue, ongoingTargetHint } from './goals'
+import { migrateBoard } from './goals'
 
 const ms = (n, done = 0) => Array.from({ length: n }, (_, i) => ({ id: 'm' + i, title: 'M' + i, done: i < done }))
 
@@ -134,5 +135,28 @@ describe('setup checks', () => {
     expect(ongoingTargetHint(5, 'body', closed, '2026-11-01', '2026-12-01')).toEqual({ suggest: 3 })
     expect(ongoingTargetHint(4, 'body', closed, '2026-11-01', '2026-12-01')).toBeNull()
     expect(ongoingTargetHint(9, 'body', closed, '2026-11-25', '2026-12-01')).toBeNull()
+  })
+})
+
+describe('migrateBoard', () => {
+  it('migrates cores to paused goals, subs to paid milestones, coreId to goalId', () => {
+    const out = migrateBoard({
+      boardCores: [{ id: 'c1', title: 'Ship app', sector: 'project', done: false }, { id: 'c2', title: 'Old', sector: 'mind', done: true }],
+      boardSubs: [{ id: 's1', title: 'Spec', coreId: 'c1', done: true }],
+      tasks: [{ id: 't1', title: 'x', coreId: 'c1' }],
+    }, '2026-12-01')
+    expect(out.goals[0]).toMatchObject({ id: 'c1', status: 'paused', needsPlan: true, kind: 'finish', milestones: [{ id: 's1', done: true, paid: true, viaTask: false }] })
+    expect(out.goals[1]).toMatchObject({ status: 'done', needsPlan: false })
+    expect(out.tasks[0]).toEqual({ id: 't1', title: 'x', goalId: 'c1' })
+  })
+
+  it('uses the exact goal shape and tolerates missing input', () => {
+    const out = migrateBoard({ boardCores: [{ id: 'c1', title: 'A', sector: 'body', done: false }] }, '2026-12-01')
+    expect(out.goals[0]).toEqual({
+      id: 'c1', title: 'A', sector: 'body', kind: 'finish', outcome: '', obstacle: { text: '', cause: null }, plans: [],
+      status: 'paused', statusAt: 0, createdAt: 0, createdDate: '2026-12-01', deadline: null, perWeek: null,
+      needsPlan: true, paid: true, weeksPaid: [], milestones: [],
+    })
+    expect(migrateBoard({}, '2026-12-01')).toEqual({ goals: [], tasks: [] })
   })
 })

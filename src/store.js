@@ -282,8 +282,8 @@ export const initialData = () => ({
   bossBuffs: 0,
   bossScars: [],
   // V8 Detective Board Update
-  boardCores: [],
-  boardSubs: [],
+  goals: [],
+  realismShown: null,
   journal: [],
   graveyard: [],
   focusStrict: true,
@@ -519,9 +519,6 @@ export const useStore = create(
         get().dealBossDamage(meta.rank) // every closed case wounds the weekly Rogue
         unlocked.forEach((u) => get().pushToast('UPGRADE ACQUIRED', u, 'gold', { priority: 1 }))
         get().pushToast('ALFRED', pick(ALFRED.done), 'gold', { priority: 3 })
-
-        // A scheduled Core Task closing marks its Detective Board node solved.
-        if (t.coreId) set((s2) => ({ boardCores: s2.boardCores.map((c) => (c.id === t.coreId ? { ...c, done: true } : c)) }))
 
         // A completed patrol route re-arms at the next midnight rollover,
         // so nothing to respawn here — see rolloverCheck().
@@ -975,30 +972,30 @@ export const useStore = create(
       /* ════════════ V8 · DETECTIVE BOARD ════════════════════════ */
       addCore: (title, sector) =>
         set((st) => ({
-          boardCores: [...st.boardCores, { id: uid(), title: title.trim(), sector, x: 30 + Math.random() * 30, y: 38 + Math.random() * 16, done: false, taskId: null }],
+          boardCores: [...(st.boardCores || []), { id: uid(), title: title.trim(), sector, x: 30 + Math.random() * 30, y: 38 + Math.random() * 16, done: false, taskId: null }],
         })),
       addSub: (title, coreId) =>
         set((st) => ({
-          boardSubs: [...st.boardSubs, { id: uid(), title: title.trim(), coreId, done: false, x: 30 + Math.random() * 40, y: 55 + Math.random() * 30 }],
+          boardSubs: [...(st.boardSubs || []), { id: uid(), title: title.trim(), coreId, done: false, x: 30 + Math.random() * 40, y: 55 + Math.random() * 30 }],
         })),
       toggleSub: (id) =>
-        set((st) => ({ boardSubs: st.boardSubs.map((s) => (s.id === id ? { ...s, done: !s.done } : s)) })),
+        set((st) => ({ boardSubs: (st.boardSubs || []).map((s) => (s.id === id ? { ...s, done: !s.done } : s)) })),
       moveNode: (kind, id, x, y) =>
         set((st) =>
           kind === 'core'
-            ? { boardCores: st.boardCores.map((n) => (n.id === id ? { ...n, x, y } : n)) }
-            : { boardSubs: st.boardSubs.map((n) => (n.id === id ? { ...n, x, y } : n)) }
+            ? { boardCores: (st.boardCores || []).map((n) => (n.id === id ? { ...n, x, y } : n)) }
+            : { boardSubs: (st.boardSubs || []).map((n) => (n.id === id ? { ...n, x, y } : n)) }
         ),
       removeCore: (id) =>
-        set((st) => ({ boardCores: st.boardCores.filter((n) => n.id !== id), boardSubs: st.boardSubs.filter((s) => s.coreId !== id) })),
-      removeSub: (id) => set((st) => ({ boardSubs: st.boardSubs.filter((n) => n.id !== id) })),
+        set((st) => ({ boardCores: (st.boardCores || []).filter((n) => n.id !== id), boardSubs: (st.boardSubs || []).filter((s) => s.coreId !== id) })),
+      removeSub: (id) => set((st) => ({ boardSubs: (st.boardSubs || []).filter((n) => n.id !== id) })),
       // Core tasks can ONLY be completed via the Dispatch Grid: deploy one as a real task.
       scheduleCore: (coreId) => {
         const st = get()
-        const core = st.boardCores.find((c) => c.id === coreId)
+        const core = (st.boardCores || []).find((c) => c.id === coreId)
         if (!core || core.taskId) return
         const taskId = get().addTask({ title: core.title, sector: core.sector, threat: 'HIGH', lockThreat: true })
-        set((s2) => ({ tasks: s2.tasks.map((t) => (t.id === taskId ? { ...t, coreId } : t)), boardCores: s2.boardCores.map((c) => (c.id === coreId ? { ...c, taskId } : c)) }))
+        set((s2) => ({ tasks: s2.tasks.map((t) => (t.id === taskId ? { ...t, coreId } : t)), boardCores: (s2.boardCores || []).map((c) => (c.id === coreId ? { ...c, taskId } : c)) }))
         get().pushToast('ALFRED', 'Core objective deployed to the Dispatch Grid, sir. Schedule it.', 'gold')
       },
 
@@ -1289,7 +1286,8 @@ export const useStore = create(
       name: STORAGE_KEY,
       // v1 = Phase 0: local night keys, Signal rules, validated saves.
       // v2 = Phase 1: cut features' keys dropped, hand-offs use real names.
-      version: 2,
+      // v3 = Phase 3: Detective Board cores/subs migrate into goals.
+      version: 3,
       // Older saves (v0) are normalised against the defaults; nothing is lost
       // except damaged cases and an in-flight focus session.
       migrate: (persisted) => normalizeState(persisted, initialData()).data,
