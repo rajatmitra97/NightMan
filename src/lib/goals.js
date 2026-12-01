@@ -134,7 +134,7 @@ export function capacity(completionLog, firstNight, today) {
 // plus routines due tonight and not yet done.
 export function tonightLoad(tasks, today, weekday) {
   return (tasks || []).filter((t) => {
-    if (t.done || t.assignedTo) return false
+    if (t.done || t.assignedTo || t.status === 'backlog') return false
     if (t.recur === RECUR.NONE) {
       return t.status === 'patrol' && (!t.scheduledFor || t.scheduledFor <= today)
     }

@@ -105,6 +105,15 @@ describe('tonightLoad', () => {
     ]
     expect(tonightLoad(tasks, T, 2).map((t) => t.id)).toEqual([1, 4])
   })
+  it('excludes backlog routines; includes one-off scheduled for today', () => {
+    const tasks = [
+      { id: 1, recur: 'DAILY', status: 'backlog', done: false },
+      { id: 2, recur: 'NONE', status: 'patrol', done: false, scheduledFor: T },
+    ]
+    expect(tonightLoad(tasks, T, 2).map((t) => t.id)).toEqual([2])
+  })
+  it('capacity is null when firstNight is after today', () =>
+    expect(capacity([], '2026-12-05', '2026-12-01')).toBeNull())
   it('overload uses floor 3 and ratio 1.2', () => {
     expect(overload(4, null)).toBe(false)
     expect(overload(3, 1)).toBe(false)
