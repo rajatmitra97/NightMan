@@ -6,6 +6,7 @@
 import { useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { X, Save, Check, Trash2 } from 'lucide-react'
+import GoalPicker from './GoalPicker'
 import { useStore, threatLocked, abandonCost, nightWeekday, todayKey, shiftKey } from '../store'
 import { SECTORS, SECTOR_ORDER, THREAT, THREAT_ORDER, RECUR, WEEKDAYS_FULL, HANDOFF_DEFAULT_NIGHTS } from '../constants'
 
@@ -29,11 +30,12 @@ export default function ContextPanel() {
   const [threat, setThreat] = useState('MEDIUM')
   const [recur, setRecur] = useState(RECUR.NONE)
   const [days, setDays] = useState([])
+  const [goalId, setGoalId] = useState(null)
 
   useEffect(() => {
     if (task) {
       setTitle(task.title); setSector(task.sector); setThreat(task.threat)
-      setRecur(task.recur || RECUR.NONE); setDays(task.days || [])
+      setRecur(task.recur || RECUR.NONE); setDays(task.days || []); setGoalId(task.goalId || null)
     }
   }, [task])
 
@@ -62,7 +64,8 @@ export default function ContextPanel() {
       recur === RECUR.CUSTOM ? days
       : recur === RECUR.WEEKLY ? (task.recur === RECUR.WEEKLY && task.days?.length ? task.days : [nightWeekday()])
       : []
-    update(id, { title: title.trim(), sector, threat, recur, days: nextDays })
+    const goalChanged = (task.goalId || null) !== goalId
+    update(id, { title: title.trim(), sector, threat, recur, days: nextDays, ...(goalChanged ? { goalId, milestoneId: null } : {}) })
     close()
   }
 
@@ -92,6 +95,9 @@ export default function ContextPanel() {
 
           <label className="mb-1 block font-display text-[10px] tracking-[0.25em] text-ash">OBJECTIVE</label>
           <textarea value={title} onChange={(e) => setTitle(e.target.value)} rows={2} className="field mb-4 w-full resize-none text-[15px]" />
+
+          <label className="mb-1 block font-display text-[10px] tracking-[0.25em] text-ash">GOAL</label>
+          <GoalPicker value={goalId} onChange={setGoalId} className="mb-4 w-full" />
 
           <label className="mb-1 block font-display text-[10px] tracking-[0.25em] text-ash">SECTOR</label>
           <select value={sector} onChange={(e) => setSector(e.target.value)} className="field mb-4 w-full">

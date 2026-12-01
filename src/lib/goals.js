@@ -102,6 +102,20 @@ export function findGoal(goals, id) {
   return (goals || []).find((g) => g.id === id) || null
 }
 
+// '@word' → the active goal whose title (spaces removed) starts with word.
+// Shortest title wins a tie; no match → null.
+export function matchGoal(word, goals) {
+  const w = String(word || '').toLowerCase()
+  if (!w) return null
+  const squash = (t) => String(t || '').replace(/\s+/g, '').toLowerCase()
+  let best = null
+  for (const g of goals || []) {
+    if (g.status !== 'active' || !squash(g.title).startsWith(w)) continue
+    if (!best || squash(g.title).length < squash(best.title).length) best = g
+  }
+  return best
+}
+
 // A failed task's way back: the goal's if/then plans, and whether the stated
 // cause is the obstacle the goal was set up against.
 export function failureLink(goal, cause) {

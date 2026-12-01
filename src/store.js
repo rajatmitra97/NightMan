@@ -8,7 +8,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { buildSaveText, normalizeState } from './lib/saveFile'
-import { dueToday, findGoal, nightsBetween, ongoingProgress, weekKeyOf } from './lib/goals'
+import { dueToday, findGoal, matchGoal,nightsBetween, ongoingProgress, weekKeyOf } from './lib/goals'
 import {
   SECTOR_ORDER,
   LEVELS_PER_SECTOR,
@@ -116,9 +116,17 @@ const freshBoss = (prevId) => {
         { title:'spar with Bane', sector:'body', threat:'ARKHAM',
           schedule:1, recur:'DAILY' }
    ═══════════════════════════════════════════════════════════════════ */
-export function parseIntel(raw) {
-  const out = { sector: null, threat: null, schedule: null, recur: null, days: [], prep: false }
+export function parseIntel(raw, goals = []) {
+  const out = { sector: null, threat: null, schedule: null, recur: null, days: [], prep: false, goalId: null }
   let text = ` ${raw} `
+
+  // @goal — first token that matches an active goal; unknown @words stay in the title
+  text = text.replace(/@(\w+)/g, (m, w) => {
+    if (out.goalId) return m
+    const g = matchGoal(w, goals)
+    if (g) { out.goalId = g.id; return ' ' }
+    return m
+  })
 
   // #sector
   text = text.replace(/#(\w+)/g, (m, w) => {
@@ -1274,6 +1282,7 @@ export const useStore = create(
           sector: fields.sector || 'mind',
           threat: fields.threat || 'MEDIUM',
           status: 'backlog',
+          goalId: fields.goalId || null,
         })
         set({ wiretap: st.wiretap.filter((x) => x.id !== id) })
       },

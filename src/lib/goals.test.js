@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { weekKeyOf, nightsBetween, finishProgress, ongoingProgress, nextAction, findGoal } from './goals'
 import { capacity, tonightLoad, overload, finishSetupIssue, ongoingTargetHint } from './goals'
-import { migrateBoard, failureLink } from './goals'
+import { migrateBoard, failureLink, matchGoal } from './goals'
 
 describe('failureLink', () => {
   const p = { id: 'p', if: 'a', then: 'b' }
@@ -169,5 +169,26 @@ describe('migrateBoard', () => {
       needsPlan: true, paid: true, weeksPaid: [], milestones: [],
     })
     expect(migrateBoard({}, '2026-12-01')).toEqual({ goals: [], tasks: [], closedTasks: [] })
+  })
+})
+
+describe('matchGoal', () => {
+  const goals = [
+    { id: 'a', title: 'Run a 10k', status: 'active' },
+    { id: 'b', title: 'Run', status: 'active' },
+    { id: 'c', title: 'Read more', status: 'paused' },
+    { id: 'd', title: 'Learn Spanish', status: 'active' },
+  ]
+  it('matches case-insensitively on the title with spaces removed', () => {
+    expect(matchGoal('LEARNS', goals).id).toBe('d')
+    expect(matchGoal('runa1', goals).id).toBe('a')
+  })
+  it('picks the shortest title on a tie', () => {
+    expect(matchGoal('run', goals).id).toBe('b')
+  })
+  it('ignores inactive goals and unknown words', () => {
+    expect(matchGoal('read', goals)).toBeNull()
+    expect(matchGoal('xyz', goals)).toBeNull()
+    expect(matchGoal('', goals)).toBeNull()
   })
 })

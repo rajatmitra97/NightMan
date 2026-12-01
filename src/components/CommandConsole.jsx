@@ -8,7 +8,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Command, CornerDownLeft, Clock, Zap, HelpCircle } from 'lucide-react'
-import { useStore, parseIntel } from '../store'
+import { useStore, parseIntel, activeGoals } from '../store'
+import GoalPicker from './GoalPicker'
 import { SECTORS, SECTOR_ORDER, THREAT, THREAT_ORDER, RECUR, WEEKDAYS_FULL, CONSOLE_TIPS } from '../constants'
 
 export default function CommandConsole() {
@@ -26,6 +27,7 @@ export default function CommandConsole() {
   const [prep, setPrep] = useState(false)
   const [ovRecur, setOvRecur] = useState(null) // null = follow the parser
   const [ovDays, setOvDays] = useState([])
+  const [ovGoal, setOvGoal] = useState(undefined) // undefined = follow @token; null = errand
   const [help, setHelp] = useState(false)
   // chrono-input (Directive 4) — date + start/end → auto-inject into Dispatch
   const [date, setDate] = useState('')
@@ -49,13 +51,17 @@ export default function CommandConsole() {
   // focus + reset on open
   useEffect(() => {
     if (open) {
-      setRaw(''); setOvSector(null); setOvThreat(null); setPrep(false); setOvRecur(null); setOvDays([]); setHelp(false)
+      setRaw(''); setOvSector(null); setOvThreat(null); setPrep(false); setOvRecur(null); setOvDays([]); setOvGoal(undefined); setHelp(false)
       setDate(''); setStartT(''); setEndT('')
       setTimeout(() => inputRef.current?.focus(), 60)
     }
   }, [open])
 
-  const parsed = useMemo(() => parseIntel(raw), [raw])
+  const goals = useStore((s) => s.goals)
+  const active = useMemo(() => activeGoals({ goals }), [goals])
+  const parsed = useMemo(() => parseIntel(raw, active), [raw, active])
+  const goalId = ovGoal !== undefined ? ovGoal : parsed.goalId
+  const goalTitle = goalId ? active.find((g) => g.id === goalId)?.title : null
   const sector = ovSector || parsed.sector || 'mind'
   const threat = ovThreat || parsed.threat || 'MEDIUM'
   const usePrep = prep || parsed.prep
@@ -68,7 +74,7 @@ export default function CommandConsole() {
     const title = parsed.title
     if (!title) return
     if (recur === RECUR.CUSTOM && days.length === 0) return // pick at least one night
-    const id = addTask({ title, sector, threat, recur, days, schedule, prep: usePrep })
+    const id = addTask({ title, sector, threat, recur, days, schedule, prep: usePrep, goalId })
     // Chrono-input: if a start time is set, inject into the Dispatch Grid slot.
     if (startT) {
       const [hh, mm] = startT.split(':').map(Number)
@@ -86,8 +92,9 @@ export default function CommandConsole() {
     if (parsed.schedule != null) chips.push({ k: parsed.schedule === 0 ? 'tonight' : 'tomorrow', c: '#D62516' })
     if (parsed.recur) chips.push({ k: parsed.recur === RECUR.CUSTOM ? 'every ' + (parsed.days || []).map((d) => WEEKDAYS_FULL[d].toLowerCase()).join(' ') : parsed.recur.toLowerCase(), c: '#7b8ec4' })
     if (parsed.prep) chips.push({ k: '!prep', c: '#D73423' })
+    if (goalTitle) chips.push({ k: '@' + goalTitle, c: '#c9a24b' })
     return chips
-  }, [parsed])
+  }, [parsed, goalTitle])
 
   return (
     <AnimatePresence>
@@ -150,6 +157,9 @@ export default function CommandConsole() {
 
             {/* toggles */}
             <div className="space-y-3 px-5 pb-4 pt-3">
+              <ToggleRow label="GOAL">
+                <GoalPicker value={goalId} onChange={setOvGoal} className="h-9" />
+              </ToggleRow>
               <ToggleRow label="SECTOR">
                 {SECTOR_ORDER.map((k) => (
                   <Chip key={k} active={sector === k} color={SECTORS[k].accent} onClick={() => setOvSector(k)}>
