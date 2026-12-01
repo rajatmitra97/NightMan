@@ -3,7 +3,8 @@
    completion sequence (Directive 5): rust flash, CASE CLOSED stamp, a
    batarang slash through the title, a particle burst, then a spring shrink.
    ═══════════════════════════════════════════════════════════════════ */
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { findGoal } from '../lib/goals'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Check, Pencil, Trash2, Repeat, Radio, Eye, Clock, Newspaper, Flame, UserCheck } from 'lucide-react'
 import { useStore, signalBlock, abandonCost } from '../store'
@@ -53,6 +54,15 @@ export default function TaskItem({ task, onEdit, onFocus, onAlibi }) {
   const signal = useStore((s) => s.signal)
   // one Signal per night, High/Arkham only — the button only shows when allowed
   const canSignal = useStore((s) => !signalBlock(s, task))
+
+  const goals = useStore((s) => s.goals)
+  const goalTag = useMemo(() => {
+    if (!(goals || []).some((g) => g.status === 'active')) return null
+    const g = task.goalId ? findGoal(goals, task.goalId) : null
+    if (!g || (g.status !== 'active' && g.status !== 'paused')) return { errand: true }
+    const title = g.title.length > 18 ? `${g.title.slice(0, 18)}…` : g.title
+    return { title, paused: g.status === 'paused', accent: SECTORS[g.sector]?.accent || '#9c5248' }
+  }, [goals, task.goalId])
 
   const meta = THREAT[task.threat]
   const sector = SECTORS[task.sector] || { accent: '#9c5248', name: task.sector }
@@ -158,6 +168,12 @@ export default function TaskItem({ task, onEdit, onFocus, onAlibi }) {
         </div>
         <div className="mt-1 flex flex-wrap items-center gap-2.5 font-display text-[11px] tracking-[0.16em]">
           <span style={{ color: sector.accent }}>{sector.name.toUpperCase()}</span>
+          {goalTag?.errand && <span className="text-ash/70">ERRAND</span>}
+          {goalTag && !goalTag.errand && (
+            <span style={{ color: goalTag.accent, opacity: goalTag.paused ? 0.5 : 1 }}>
+              {goalTag.title.toUpperCase()}{goalTag.paused ? ' · paused' : ''}
+            </span>
+          )}
           {rl && <span className="flex items-center gap-1" style={{ color: '#D62516' }}><Repeat className="h-3.5 w-3.5" /> {rl}</span>}
           {isSignal && <span className="flex items-center gap-1 text-gold"><Radio className="h-3.5 w-3.5" /> BAT-SIGNAL ×3</span>}
           {handedOff && <span className="flex items-center gap-1 text-bone-dim"><UserCheck className="h-3.5 w-3.5" /> WITH {task.assignedTo.toUpperCase()}{task.followUpOn ? ` · CHECK ${task.followUpOn}` : ''}</span>}

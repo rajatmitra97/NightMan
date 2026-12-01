@@ -90,10 +90,13 @@ export default function GoalCard({ goal, compact = false }) {
   const dots = ong ? Math.min(14, Math.max(1, ong.target || 1)) : 0
 
   return (
-    <div className="border border-rule bg-void/60 p-4" style={{ borderLeft: `3px solid ${accent}` }}>
+    <div
+      className={`border border-rule bg-void/60 ${compact ? 'min-w-0 p-3' : 'p-4'}`}
+      style={{ borderLeft: `3px solid ${accent}` }}
+    >
       {/* header */}
       <div className="flex flex-wrap items-center gap-2">
-        <h3 className="font-display text-[18px] font-semibold uppercase tracking-[0.04em] text-bone">{goal.title}</h3>
+        <h3 className={`font-display font-semibold uppercase tracking-[0.04em] text-bone ${compact ? 'min-w-0 truncate text-[15px]' : 'text-[18px]'}`}>{goal.title}</h3>
         <span className="border border-rule px-1.5 py-0.5 font-display text-[11px] uppercase tracking-[0.2em] text-ash">
           {isFinish ? 'Finish line' : 'Ongoing'}
         </span>
@@ -153,7 +156,7 @@ export default function GoalCard({ goal, compact = false }) {
 
       {/* next action */}
       {isActive && (
-        <div className="mt-3 border-t border-rule pt-3">
+        <div className={`border-t border-rule ${compact ? 'mt-2 pt-2' : 'mt-3 pt-3'}`}>
           <div className="mb-1.5 font-display text-[11px] uppercase tracking-[0.25em] text-ash">Next action</div>
           {next.kind === 'task' && (
             <div className="flex flex-wrap items-center gap-2">

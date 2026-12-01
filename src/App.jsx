@@ -7,6 +7,7 @@ import TopBar from './components/TopBar'
 import BatPanel from './components/BatPanel'
 import Sectors from './components/Sectors'
 import CaseFile from './components/CaseFile'
+import GoalsStrip from './components/GoalsStrip'
 import BatSignal from './components/BatSignal'
 import RasPanel from './components/RasPanel'
 import Analytics from './components/Analytics'
@@ -232,6 +233,7 @@ export default function App() {
                 {activeTab === 'mission' && (
                   <>
                     {/* the next case is on the first screen: cases first, schedule after */}
+                    <GoalsStrip />
                     <BatPanel />
                     <CaseFile />
                     <BatSignal />
