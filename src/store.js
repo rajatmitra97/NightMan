@@ -8,7 +8,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { buildSaveText, normalizeState } from './lib/saveFile'
-import { dueToday, findGoal, matchGoal,nightsBetween, ongoingProgress, weekKeyOf } from './lib/goals'
+import { dueToday, findGoal, matchGoal, nightsBetween, ongoingProgress, weekKeyOf } from './lib/goals'
 import {
   SECTOR_ORDER,
   LEVELS_PER_SECTOR,
@@ -121,10 +121,10 @@ export function parseIntel(raw, goals = []) {
   let text = ` ${raw} `
 
   // @goal — first token that matches an active goal; unknown @words stay in the title
-  text = text.replace(/@(\w+)/g, (m, w) => {
+  text = text.replace(/(^|\s)@(\w+)/g, (m, pre, w) => {
     if (out.goalId) return m
     const g = matchGoal(w, goals)
-    if (g) { out.goalId = g.id; return ' ' }
+    if (g) { out.goalId = g.id; return pre + ' ' }
     return m
   })
 

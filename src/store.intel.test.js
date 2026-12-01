@@ -18,6 +18,16 @@ describe('parseIntel @goal', () => {
     expect(r.goalId).toBeNull()
     expect(r.title).toContain('@xyz')
   })
+  it('leaves an e-mail address intact', () => {
+    const r = parseIntel('mail bob@run.com', goals)
+    expect(r.goalId).toBeNull()
+    expect(r.title).toBe('mail bob@run.com')
+  })
+  it('links @run at the start of the text', () => {
+    const r = parseIntel('@run 5k', goals)
+    expect(r.goalId).toBe('g')
+    expect(r.title).toBe('5k')
+  })
   it('never matches a paused goal', () => {
     const r = parseIntel('do it @paused', goals)
     expect(r.goalId).toBeNull()

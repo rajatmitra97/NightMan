@@ -19,6 +19,7 @@ export default function Wiretap() {
   const [text, setText] = useState('')
   const [openList, setOpenList] = useState(false)
   const [goalFor, setGoalFor] = useState({}) // wiretap id → goalId
+  const dropGoalFor = (id) => setGoalFor((m) => { const n = { ...m }; delete n[id]; return n })
 
   const submit = (e) => {
     e.preventDefault()
@@ -60,13 +61,13 @@ export default function Wiretap() {
                   className="h-6 max-w-[90px] shrink-0 !px-1 text-[10px]"
                 />
                 <button
-                  onClick={() => processWiretap(w.id, { goalId: goalFor[w.id] || null })}
+                  onClick={() => { processWiretap(w.id, { goalId: goalFor[w.id] || null }); dropGoalFor(w.id) }}
                   title="Process into a backlog case"
                   className="text-ash transition hover:text-hud"
                 >
                   <ArrowUpRight size={13} />
                 </button>
-                <button onClick={() => removeWiretap(w.id)} title="Discard" className="text-ash transition hover:text-blood">
+                <button onClick={() => { removeWiretap(w.id); dropGoalFor(w.id) }} title="Discard" className="text-ash transition hover:text-blood">
                   <X size={12} />
                 </button>
               </motion.div>
