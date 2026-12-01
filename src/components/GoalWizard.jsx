@@ -46,12 +46,12 @@ export default function GoalWizard() {
   const wizard = useStore((s) => s.wizard)
   return (
     <AnimatePresence>
-      {wizard && <WizardPanel key={wizard.nonce} goalId={wizard.goalId} />}
+      {wizard && <WizardPanel key={wizard.nonce} goalId={wizard.goalId} startStep={wizard.step} />}
     </AnimatePresence>
   )
 }
 
-function WizardPanel({ goalId }) {
+function WizardPanel({ goalId, startStep }) {
   const goal = useStore((s) => (goalId ? s.goals.find((g) => g.id === goalId) : null))
   const closedTasks = useStore((s) => s.closedTasks)
   const firstNight = useStore((s) => s.firstNight)
@@ -60,7 +60,7 @@ function WizardPanel({ goalId }) {
   const closeWizard = useStore((s) => s.closeWizard)
 
   const [form, setForm] = useState(() => initialForm(goal))
-  const [step, setStep] = useState(() => (goal?.needsPlan ? 4 : 1))
+  const [step, setStep] = useState(() => startStep || (goal?.needsPlan ? 4 : 1))
   const [notice, setNotice] = useState(null)
   const [error, setError] = useState(null)
   const planTouched = useRef(!!goal?.plans?.some((p) => p.if))

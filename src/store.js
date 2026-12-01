@@ -1262,11 +1262,29 @@ export const useStore = create(
       },
 
       /* ════════════ V5 · COMMAND CONSOLE (Cmd+K) ═════════════════ */
-      openWizard: (goalId = null) => set({ wizard: { goalId, nonce: ++wizardNonce } }),
+      openWizard: (goalId = null, opts = {}) => set({
+        wizard: { goalId, nonce: ++wizardNonce, ...(opts.step ? { step: opts.step } : {}) },
+      }),
       closeWizard: () => set({ wizard: null }),
       openCommand: () => set({ commandOpen: true }),
       closeCommand: () => set({ commandOpen: false }),
       toggleCommand: () => set((st) => ({ commandOpen: !st.commandOpen })),
+
+      /* ── realism notice (Command Console) ── */
+      markRealismShown: () => set({ realismShown: todayKey() }),
+      // Park the newest open committed one-off that isn't pinned to Dispatch.
+      moveNewestToBacklog: () => {
+        const st = get()
+        const scheduled = new Set(Object.values(st.schedule || {}))
+        let pick = null
+        for (const t of st.tasks) {
+          if (t.done || t.recur !== RECUR.NONE || t.status === 'backlog' || t.assignedTo || scheduled.has(t.id)) continue
+          if (!pick || t.createdAt > pick.createdAt) pick = t
+        }
+        if (!pick) return null
+        get().setStatus(pick.id, 'backlog')
+        return pick.id
+      },
 
       /* ════════════ V5 · ORACLE'S WIRETAP (brain dump) ═══════════ */
       addWiretap: (text) => {

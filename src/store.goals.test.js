@@ -253,4 +253,45 @@ describe('wizard UI state', () => {
     S().closeWizard()
     expect(S().wizard).toBeNull()
   })
+  it('stores a requested start step', () => {
+    S().openWizard('g1', { step: 4 })
+    expect(S().wizard).toMatchObject({ goalId: 'g1', step: 4 })
+    S().openWizard('g1')
+    expect(S().wizard.step).toBeUndefined()
+  })
+})
+
+describe('realism notice actions', () => {
+  const task = (id, o = {}) => ({
+    id, title: id, sector: 'mind', threat: 'MEDIUM', recur: 'NONE', days: [], status: 'patrol',
+    scheduledFor: null, createdAt: 1, committedAt: 1, createdDate: todayKey(), done: false, ...o,
+  })
+  it('markRealismShown sets tonight key', () => {
+    expect(S().realismShown).toBeNull()
+    S().markRealismShown()
+    expect(S().realismShown).toBe(todayKey())
+  })
+  it('moves the newest unscheduled committed one-off to backlog', () => {
+    useStore.setState({ tasks: [task('old', { createdAt: 1 }), task('new', { createdAt: 5 }), task('mid', { createdAt: 3 })] })
+    expect(S().moveNewestToBacklog()).toBe('new')
+    expect(S().tasks.find((t) => t.id === 'new').status).toBe('backlog')
+    expect(S().tasks.find((t) => t.id === 'mid').status).toBe('patrol')
+  })
+  it('never moves routines, scheduled, assigned, done or backlog tasks', () => {
+    useStore.setState({
+      tasks: [
+        task('routine', { createdAt: 9, recur: 'DAILY' }),
+        task('sched', { createdAt: 8 }),
+        task('assigned', { createdAt: 7, assignedTo: 'x' }),
+        task('done', { createdAt: 6, done: true }),
+        task('bl', { createdAt: 5, status: 'backlog' }),
+        task('ok', { createdAt: 1 }),
+      ],
+      schedule: { '1-600': 'sched' },
+    })
+    expect(S().moveNewestToBacklog()).toBe('ok')
+    expect(S().moveNewestToBacklog()).toBeNull()
+    expect(S().tasks.find((t) => t.id === 'routine').status).toBe('patrol')
+    expect(S().tasks.find((t) => t.id === 'sched').status).toBe('patrol')
+  })
 })
