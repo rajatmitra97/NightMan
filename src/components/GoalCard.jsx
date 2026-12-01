@@ -149,7 +149,7 @@ export default function GoalCard({ goal, compact = false }) {
           </div>
           <span className="font-mono text-[12px] text-bone">{ong.thisWeek}/{ong.target} this week</span>
           <span className="font-mono text-[12px] text-ash">
-            {ong.consistency.met} of {ong.consistency.of} weeks
+            {ong.consistency.of === 0 ? 'first week' : `${ong.consistency.met} of ${ong.consistency.of} weeks`}
           </span>
         </div>
       )}
@@ -209,7 +209,7 @@ export default function GoalCard({ goal, compact = false }) {
               <ul className="space-y-1">
                 {(goal.plans || []).map((p) => (
                   <li key={p.id} className="flex items-start gap-2 font-mono text-[13px] text-bone">
-                    <span className="flex-1">If {p.if}, then {p.then}</span>
+                    <span className="flex-1">{p.if} → {p.then}</span>
                     <button type="button" aria-label="Remove plan" className="text-ash hover:text-hud" onClick={() => removePlan(goal.id, p.id)}>×</button>
                   </li>
                 ))}

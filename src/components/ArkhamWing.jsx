@@ -104,7 +104,7 @@ export default function ArkhamWing() {
             {plans.length === 0 && <div className="mt-1 text-ash">No plans yet.</div>}
             <ul className="mt-1 space-y-1">
               {plans.map((p) => (
-                <li key={p.id}>If {p.if}, then {p.then}</li>
+                <li key={p.id}>{p.if} → {p.then}</li>
               ))}
             </ul>
             {!matchesObstacle && (
