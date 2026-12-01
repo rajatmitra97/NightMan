@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { weekKeyOf, nightsBetween, finishProgress, ongoingProgress, nextAction, findGoal } from './goals'
+import { capacity, tonightLoad, overload, finishSetupIssue, ongoingTargetHint } from './goals'
 
 const ms = (n, done = 0) => Array.from({ length: n }, (_, i) => ({ id: 'm' + i, title: 'M' + i, done: i < done }))
 
@@ -81,5 +82,48 @@ describe('findGoal', () => {
     expect(findGoal(goals, 'b')).toBe(goals[1])
     expect(findGoal(goals, 'zzz')).toBeNull()
     expect(findGoal(null, 'a')).toBeNull()
+  })
+})
+
+describe('capacity', () => {
+  const log = [{ date: '2026-11-25', count: 4 }, { date: '2026-11-30', count: 2 }, { date: '2026-12-01', count: 9 }]
+  it('null with < 7 prior nights', () => expect(capacity(log, '2026-11-26', '2026-12-01')).toBeNull())
+  it('means prior nights incl. zero nights, excludes tonight', () =>
+    expect(capacity(log, '2026-11-24', '2026-12-01')).toBeCloseTo(6 / 7))
+})
+describe('tonightLoad', () => {
+  const T = '2026-12-01' // Tuesday → weekday 2
+  it('counts committed one-offs due by tonight and routines due and not done', () => {
+    const tasks = [
+      { id: 1, recur: 'NONE', status: 'patrol', done: false },
+      { id: 2, recur: 'NONE', status: 'patrol', done: false, scheduledFor: '2026-12-02' },
+      { id: 3, recur: 'NONE', status: 'backlog', done: false },
+      { id: 4, recur: 'DAILY', status: 'patrol', done: false },
+      { id: 5, recur: 'DAILY', status: 'patrol', done: true, lastDoneDate: T },
+      { id: 6, recur: 'CUSTOM', days: [1], status: 'patrol', done: false },
+      { id: 7, recur: 'NONE', status: 'patrol', done: false, assignedTo: 'Sam' },
+    ]
+    expect(tonightLoad(tasks, T, 2).map((t) => t.id)).toEqual([1, 4])
+  })
+  it('overload uses floor 3 and ratio 1.2', () => {
+    expect(overload(4, null)).toBe(false)
+    expect(overload(3, 1)).toBe(false)
+    expect(overload(4, 1)).toBe(true)
+    expect(overload(6, 5)).toBe(false)
+    expect(overload(7, 5)).toBe(true)
+  })
+})
+describe('setup checks', () => {
+  it('flags a past deadline', () => expect(finishSetupIssue({ deadline: '2026-11-30', milestones: [] }, '2026-12-01')).toEqual({ kind: 'past' }))
+  it('flags > 7 milestones per week and suggests a date', () => {
+    const m = Array.from({ length: 15 }, (_, i) => ({ id: i, done: false }))
+    expect(finishSetupIssue({ deadline: '2026-12-08', milestones: m }, '2026-12-01')).toEqual({ kind: 'too_dense', suggest: '2026-12-16' })
+  })
+  it('ongoing hint needs 2 weeks of history and suggests recent+1', () => {
+    const c = (d) => ({ sector: 'body', done: true, closedDate: d })
+    const closed = ['2026-11-16', '2026-11-18', '2026-11-23'].map(c) // weeks: 2, 1 → avg 1.5 → round 2
+    expect(ongoingTargetHint(5, 'body', closed, '2026-11-01', '2026-12-01')).toEqual({ suggest: 3 })
+    expect(ongoingTargetHint(4, 'body', closed, '2026-11-01', '2026-12-01')).toBeNull()
+    expect(ongoingTargetHint(9, 'body', closed, '2026-11-25', '2026-12-01')).toBeNull()
   })
 })

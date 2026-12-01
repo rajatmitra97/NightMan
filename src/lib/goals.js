@@ -1,5 +1,8 @@
 // Goal layer — pure progress maths. No store imports (the store imports this).
-import { PACE_SLACK, THREAT_ORDER } from '../constants'
+import {
+  PACE_SLACK, THREAT_ORDER, RECUR, CAPACITY_WINDOW, CAPACITY_MIN_NIGHTS,
+  OVERLOAD_RATIO, OVERLOAD_FLOOR, MAX_MILESTONES_PER_WEEK, ONGOING_HEADROOM,
+} from '../constants'
 
 const DAY_MS = 86400000
 
@@ -97,4 +100,73 @@ export function nextAction(goal, tasks, today) {
 
 export function findGoal(goals, id) {
   return (goals || []).find((g) => g.id === id) || null
+}
+
+/* ── Realism guard ─────────────────────────────────────────────── */
+
+// is a recurring task due tonight, given its schedule? (weekday = the NIGHT's
+// weekday, so 01:00 Tuesday still checks Monday's routines)
+export function dueToday(recur, days, weekday) {
+  if (recur === RECUR.DAILY) return true
+  // WEEKLY & CUSTOM both resolve to a set of weekdays in days[] (0=Sun..6=Sat)
+  if (recur === RECUR.WEEKLY || recur === RECUR.CUSTOM)
+    return (days || []).includes(weekday)
+  return false
+}
+
+// Mean completions per night over the up-to-CAPACITY_WINDOW nights before
+// today (>= firstNight); missing nights count 0. null if too little history.
+export function capacity(completionLog, firstNight, today) {
+  const byDate = new Map()
+  for (const e of completionLog || []) byDate.set(e.date, (byDate.get(e.date) || 0) + (e.count || 0))
+  let nights = 0
+  let sum = 0
+  for (let i = 1; i <= CAPACITY_WINDOW; i++) {
+    const key = addDays(today, -i)
+    if (key < firstNight) break
+    nights++
+    sum += byDate.get(key) || 0
+  }
+  return nights < CAPACITY_MIN_NIGHTS ? null : sum / nights
+}
+
+// Tasks that will weigh on tonight: committed own one-offs due by tonight,
+// plus routines due tonight and not yet done.
+export function tonightLoad(tasks, today, weekday) {
+  return (tasks || []).filter((t) => {
+    if (t.done || t.assignedTo) return false
+    if (t.recur === RECUR.NONE) {
+      return t.status === 'patrol' && (!t.scheduledFor || t.scheduledFor <= today)
+    }
+    return dueToday(t.recur, t.days, weekday) && t.lastDoneDate !== today
+  })
+}
+
+export function overload(load, cap) {
+  return cap !== null && load > Math.max(OVERLOAD_FLOOR, OVERLOAD_RATIO * cap)
+}
+
+export function finishSetupIssue({ deadline, milestones }, today) {
+  if (!deadline) return null
+  if (deadline < today) return { kind: 'past' }
+  const remaining = (milestones || []).filter((m) => !m.done).length
+  const weeks = Math.max(1 / 7, nightsBetween(today, deadline) / 7)
+  if (remaining / weeks > MAX_MILESTONES_PER_WEEK) {
+    return { kind: 'too_dense', suggest: addDays(today, Math.ceil(remaining / MAX_MILESTONES_PER_WEEK * 7)) }
+  }
+  return null
+}
+
+// Suggest a lower weekly target when it far outruns the last 2 full weeks.
+export function ongoingTargetHint(perWeek, sector, closedTasks, firstNight, today) {
+  const thisMonday = weekKeyOf(today)
+  const earlier = addDays(thisMonday, -14)
+  if (weekKeyOf(firstNight) > earlier) return null
+  let n = 0
+  for (const t of closedTasks || []) {
+    if (!t.done || t.failed || t.sector !== sector || !t.closedDate) continue
+    if (t.closedDate >= earlier && t.closedDate < thisMonday) n++
+  }
+  const recent = Math.round(n / 2)
+  return perWeek > recent + ONGOING_HEADROOM ? { suggest: recent + 1 } : null
 }

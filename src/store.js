@@ -8,6 +8,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { buildSaveText, normalizeState } from './lib/saveFile'
+import { dueToday } from './lib/goals'
 import {
   SECTOR_ORDER,
   LEVELS_PER_SECTOR,
@@ -186,16 +187,6 @@ function applyXp(sectors, sectorKey, deltaXp) {
   return { sector: { ...sectors, [sectorKey]: s }, unlocked }
 }
 
-// is a recurring task due tonight, given its schedule? (weekday = the NIGHT's
-// weekday, so 01:00 Tuesday still checks Monday's routines)
-function dueToday(recur, days, weekday = nightWeekday()) {
-  if (recur === RECUR.DAILY) return true
-  // WEEKLY & CUSTOM both resolve to a set of weekdays in days[] (0=Sun..6=Sat)
-  if (recur === RECUR.WEEKLY || recur === RECUR.CUSTOM)
-    return (days || []).includes(weekday)
-  return false
-}
-
 /* ═══════════════════════════════════════════════════════════════════
    RULES OF ENGAGEMENT — pure checks shared by the store and the UI.
    ═══════════════════════════════════════════════════════════════════ */
@@ -233,7 +224,7 @@ export function abandonCost(st, t, now = Date.now()) {
   if (t.status === 'backlog') return { free: true, reason: 'backlog', xp: 0, coins: 0 }
   if (!t.prepInvoked && now - graceStart(t) < INTAKE_GRACE_MS)
     return { free: true, reason: 'grace', xp: 0, coins: 0 }
-  if (t.recur !== RECUR.NONE && (!dueToday(t.recur, t.days) || t.lastDoneDate === todayKey()))
+  if (t.recur !== RECUR.NONE && (!dueToday(t.recur, t.days, nightWeekday()) || t.lastDoneDate === todayKey()))
     return { free: true, reason: 'resting', xp: 0, coins: 0 }
   const isSignal = st.signal?.taskId === t.id
   if (t.prepInvoked)
