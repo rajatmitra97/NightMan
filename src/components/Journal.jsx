@@ -1,6 +1,6 @@
 /* ═══════════════════════════════════════════════════════════════════
-   THE VIGIL MANOR JOURNAL — every intercepted thought and debrief, kept.
-   A leather-bound ledger in Day Self, a decrypted case-log in Bat Mode.
+   THE JOURNAL — every intercepted thought and debrief, kept.
+   A leather-bound ledger in Day Self, a decrypted case-log in Mask mode.
    ═══════════════════════════════════════════════════════════════════ */
 import { useState } from 'react'
 import { motion } from 'framer-motion'
@@ -32,7 +32,7 @@ export default function Journal() {
   return (
     <Panel
       label="The Journal"
-      title="Vigil Manor Journal"
+      title="The Journal"
       instruction={daySelf ? 'PRIVATE LEDGER · BY HAND' : 'DECRYPTED CASE-LOG'}
       right={`${journal.length} ENTRIES`}
       className="col-span-12 lg:col-span-6"
@@ -90,7 +90,7 @@ export default function Journal() {
         )}
       </div>
       <div className="mt-2 flex items-center gap-1.5 font-display text-[9px] tracking-[0.2em] text-ash">
-        <BookOpen className="h-3.5 w-3.5" /> {daySelf ? 'VIGIL MANOR · STUDY' : 'ARCHIVE · ARCHIVE'}
+        <BookOpen className="h-3.5 w-3.5" /> {daySelf ? 'THE HOUSE · STUDY' : 'THE ARCHIVE · CASE LOG'}
       </div>
     </Panel>
   )

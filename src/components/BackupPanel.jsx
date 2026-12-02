@@ -23,7 +23,7 @@ export default function BackupPanel() {
   const [confirmReset, setConfirmReset] = useState(false)
   const [pending, setPending] = useState(null) // validated import awaiting confirmation
 
-  const doExport = () => downloadText(`day-os-backup-${todayKey()}.json`, exportSave())
+  const doExport = () => downloadText(`vigil-backup-${todayKey()}.json`, exportSave())
 
   const doImport = (e) => {
     const file = e.target.files?.[0]

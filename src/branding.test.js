@@ -17,6 +17,8 @@ const TERMS = [
   'greatest detective', 'world.s greatest', 'riddle me this', 'agent of chaos', 'demon.s head', 'breaker of bats',
   'iceberg lounge', 'applied sciences', 'tower of babel', 'gcpd', 'bridging vehicle', 'theatricality', 'bacta',
   'who you are underneath', 'why do we fall', 'hero we deserve', 'die a hero', 'what you do, that defines',
+  // found by the final review
+  'ghul', 'bats', 'haha', 'hahaha', 'manor', 'bat mode', 'billionaire playboy', 'the pit demands', '🦇',
 ]
 // whole words only: "robin" must not match "robins" or "Robinson"; camelCase parts count as words
 const RE = new RegExp(`(?<![a-z])(${TERMS.join('|')})(?![a-z])`, 'i')
@@ -31,8 +33,9 @@ function walk(dir, out = []) {
   return out
 }
 
-// split camelCase so "harveyDeal" is checked as "harvey Deal"
-const words = (line) => line.replace(/([a-z])([A-Z])/g, '$1 $2')
+// unescape \' (so a source string like 'RA\'S' is checked as RA'S) and
+// split camelCase (so "harveyDeal" is checked as "harvey Deal")
+const words = (line) => line.replace(/\\'/g, "'").replace(/([a-z])([A-Z])/g, '$1 $2')
 
 function hitsIn(file) {
   const rel = path.relative(ROOT, file).replace(/\\/g, '/')

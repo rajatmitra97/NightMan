@@ -4,6 +4,7 @@ import ReactDOM from 'react-dom/client'
 import App from './App.jsx'
 import './index.css'
 import { KEYS } from './lib/legacyKeys'
+import { SAVE_SIGNATURE } from './lib/saveFile'
 
 /* ═══════════════════════════════════════════════════════════════════
    FAILSAFE — The Archive never goes fully dark.
@@ -35,13 +36,13 @@ function downloadRawSave() {
   }
   // a readable save is wrapped like a normal export; an unreadable one is saved verbatim
   const text = state
-    ? JSON.stringify({ _signature: 'VIGIL-OS-DKP', exportedAt: new Date().toISOString(), data: state }, null, 2)
+    ? JSON.stringify({ _signature: SAVE_SIGNATURE, exportedAt: new Date().toISOString(), data: state }, null, 2)
     : raw
   const blob = new Blob([text], { type: 'application/json' })
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url
-  a.download = `day-os-crash-save-${Date.now()}.json`
+  a.download = `vigil-crash-save-${Date.now()}.json`
   document.body.appendChild(a)
   a.click()
   a.remove()

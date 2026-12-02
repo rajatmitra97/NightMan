@@ -467,7 +467,7 @@ export const useStore = create(
             : st.signalMisses,
         })
         if (cost.reason === 'prep')
-          get().pushToast('THE ENTROPY', 'You invoked prep time and ran anyway? HAHAHA. The price is TEN times steeper, Bats.', 'chaos')
+          get().pushToast('ENTROPY', 'You invoked prep time and ran anyway. The price is ten times steeper.', 'chaos')
         else if (cost.reason === 'signal')
           get().pushToast('THE LEDGER', `You lit the Signal and walked away. Ashmoor saw it. −${cost.xp} XP.`, 'blood')
         else
@@ -485,7 +485,7 @@ export const useStore = create(
         get().pushToast('KEEPER', 'Prep time logged. The Mask never fails with prep time. Do not embarrass us.', 'gold')
       },
 
-      // BILLIONAIRE PLAYBOY ALIBI — the only way to clear a locked, critically
+      // PUBLIC-FACE ALIBI — the only way to clear a locked, critically
       // overdue task. Archives it as a tagged failure for the Ward.
       clearWithAlibi: (id) => {
         const st = get()
@@ -700,7 +700,7 @@ export const useStore = create(
           signalMissed = { date: st.signal.date, title: t?.title || 'the priority target', penalty }
         }
 
-        // THE ENTROPY — patrol windows booked for last night that still hold an
+        // ENTROPY — patrol windows booked for last night that still hold an
         // open case. He only ever hits commitments you ignored.
         const openIds = new Set(st.tasks.filter((t) => !t.done && !t.locked && t.status !== 'backlog').map((t) => t.id))
         const knownIds = new Set(st.tasks.map((t) => t.id))
@@ -766,7 +766,7 @@ export const useStore = create(
           get().pushToast('THE LEDGER', `The Beacon burned all night over “${signalMissed.title}”. No one came. −${signalMissed.penalty} XP.`, 'blood', { alert: true, priority: 0, notify: true })
         if (wagerNote) get().pushToast('THE WAGER', wagerNote.text, wagerNote.tone, { alert: true, priority: 1 })
         if (entropyToll > 0)
-          get().pushToast('THE ENTROPY', `You booked ${ignored.length} patrol window${ignored.length > 1 ? 's' : ''} last night and never showed. HAHA. −${entropyToll} XP.`, 'chaos', { alert: true, priority: 2 })
+          get().pushToast('ENTROPY', `You booked ${ignored.length} patrol window${ignored.length > 1 ? 's' : ''} last night and never showed. −${entropyToll} XP.`, 'chaos', { alert: true, priority: 2 })
         if (failed > 0 && !signalMissed) get().pushToast('KEEPER', pick(KEEPER.fail), 'blood', { alert: true, priority: 2 })
       },
 
@@ -1031,7 +1031,7 @@ export const useStore = create(
         const sched = { ...get().schedule }
         Object.keys(sched).forEach((k) => { if (sched[k] === id) delete sched[k] })
         set({ schedule: sched })
-        get().pushToast('THE ENTROPY', 'A failure! HAHAHA. The case rots in the Graveyard now, Bats.', 'chaos')
+        get().pushToast('ENTROPY', 'A failure. The case rots in the Graveyard now.', 'chaos')
       },
       // The Second Dawn — spend coins to revive a graveyard case, scarred green.
       reviveFromGraveyard: (graveId) => {
@@ -1039,7 +1039,7 @@ export const useStore = create(
         const g = st.graveyard.find((x) => x.id === graveId)
         if (!g) return false
         if (st.coins < DAWN_REVIVE_COST) {
-          get().pushToast('RA\'S AL GHUL', `The Pit demands ${DAWN_REVIVE_COST} Marks, detective.`, 'blood')
+          get().pushToast('THE SHADOW', `A second dawn costs ${DAWN_REVIVE_COST} Marks. You do not have them.`, 'blood')
           return false
         }
         set({

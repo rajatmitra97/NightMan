@@ -1,4 +1,4 @@
-/* Billionaire Playboy Alibi Generator — the only way to clear a locked,
+/* Public-face Alibi Generator — the only way to clear a locked,
    critically overdue task. Pick your shame, issue the press release. */
 import { useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'

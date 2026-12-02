@@ -54,7 +54,7 @@ export default function MaskToggle() {
             color: isMask ? '#D62516' : '#05050a',
           }}
         >
-          {isMask ? '🦇' : '$'}
+          {isMask ? '◆' : '$'}
         </motion.span>
       </button>
 

@@ -65,7 +65,7 @@ export default function DispatchGrid() {
 
   return (
     <Panel
-      label="II · WATCH Dispatch"
+      label="II · The Watch Grid"
       title="Weekly Patrol Schedule"
       instruction="DEPLOYMENT GRID: ASSIGN PATROL WINDOWS"
       right={
