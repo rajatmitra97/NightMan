@@ -4,10 +4,10 @@
    against the defaults, and summarised so the user can confirm before
    anything is replaced. Pure functions, no store access.
    ═══════════════════════════════════════════════════════════════════ */
-import { SECTORS, SECTOR_ORDER, THREAT, LEVELS_PER_SECTOR, GOAL_KINDS } from '../constants'
+import { SECTORS, SECTOR_ORDER, THREAT, LEVELS_PER_SECTOR, GOAL_KINDS, BOSSES } from '../constants'
 
 import { migrateBoard } from './goals'
-import { ID_MAPS, STATE_KEYS, LOG_FIELDS, BIOMETRIC_FIELDS, LEGACY_SIGNATURE, BOSS_NAMES, SIDEKICK_IDS } from './legacyKeys'
+import { ID_MAPS, STATE_KEYS, LOG_FIELDS, BIOMETRIC_FIELDS, TASK_FIELDS, LEGACY_SIGNATURE, BOSS_NAMES, SIDEKICK_IDS } from './legacyKeys'
 
 export const SAVE_SIGNATURE = 'VIGIL'
 const SIGNATURES = [SAVE_SIGNATURE, LEGACY_SIGNATURE]
@@ -34,19 +34,23 @@ export function migrateLegacyIds(input) {
   if (isObj(out.rogueStats)) out.rogueStats = renameKeys(ID_MAPS.rogue, out.rogueStats)
   const fixTask = (t) => {
     if (!isObj(t)) return t
-    const n = { ...t, threat: remap(ID_MAPS.threat, t.threat) }
+    const n = { ...renameKeys(TASK_FIELDS, t), threat: remap(ID_MAPS.threat, t.threat) }
     if ('rogue' in t) n.rogue = remap(ID_MAPS.rogue, t.rogue)
     if ('mutation' in t) n.mutation = remap(ID_MAPS.mutation, t.mutation)
     return n
   }
   if (Array.isArray(out.tasks)) out.tasks = out.tasks.map(fixTask)
   if (Array.isArray(out.closedTasks)) out.closedTasks = out.closedTasks.map(fixTask)
+  if (Array.isArray(out.graveyard)) out.graveyard = out.graveyard.map(fixTask)
   if (Array.isArray(out.completionLog))
     out.completionLog = out.completionLog.map((d) => (isObj(d) ? renameKeys(LOG_FIELDS, d) : d))
   const fixBoss = (b) => {
     if (!isObj(b)) return b
     const id = remap(ID_MAPS.boss, b.id)
-    return id === b.id ? b : { ...b, id, name: BOSS_NAMES[id] || b.name }
+    if (id === b.id) return b
+    // a renamed boss takes its new name, tag and colour from the current roster
+    const fresh = BOSSES.find((x) => x.id === id)
+    return { ...b, id, name: BOSS_NAMES[id] || b.name, ...(fresh && 'tag' in b ? { tag: fresh.tag } : {}), ...(fresh && 'color' in b ? { color: fresh.color } : {}) }
   }
   out.boss = fixBoss(out.boss)
   if (Array.isArray(out.bossScars)) out.bossScars = out.bossScars.map(fixBoss)

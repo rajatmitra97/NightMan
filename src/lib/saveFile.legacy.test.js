@@ -67,3 +67,24 @@ it('migrates an exported legacy backup file the same way', () => {
   expect(r.data.mode).toBe('mask')
   expect(r.data.boss.id).toBe('entropy')
 })
+
+it('migrates graveyard threats so a revived case never carries a retired threat', () => {
+  const { data } = normalizeState({ ...legacy(), graveyard: [{ id: 'gv', title: 'Old', sector: 'body', threat: 'ARKHAM', failedAt: 1 }] }, initialData())
+  expect(data.graveyard[0].threat).toBe('CRITICAL')
+})
+
+it('refreshes the weekly boss tag and colour from the new roster', () => {
+  const save = { ...legacy(), boss: { id: 'joker', name: 'The Joker', tag: 'AGENT OF CHAOS', color: '#39ff14', hp: 10, maxHp: 1200 } }
+  const { data } = normalizeState(save, initialData())
+  expect(data.boss.tag).toBe('THE SLOW UNRAVELLING')
+})
+
+it('renames the revive scar on open and closed tasks', () => {
+  const save = legacy()
+  save.tasks[0].lazarusScar = true
+  save.closedTasks[0].lazarusScar = true
+  const { data } = normalizeState(save, initialData())
+  expect(data.tasks[0]).toMatchObject({ dawnScar: true })
+  expect('lazarusScar' in data.tasks[0]).toBe(false)
+  expect(data.closedTasks[0].dawnScar).toBe(true)
+})

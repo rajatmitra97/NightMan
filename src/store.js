@@ -379,7 +379,8 @@ export const useStore = create(
           id: uid(),
           title: title.trim(),
           sector,
-          threat,
+          // never store a threat the app cannot rank (it would crash every sort)
+          threat: THREAT[threat] ? threat : 'MEDIUM',
           recur,
           days: resolvedDays,
           status,

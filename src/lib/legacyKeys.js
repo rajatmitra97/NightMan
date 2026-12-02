@@ -25,6 +25,8 @@ export const STATE_KEYS = { harveyDeal: 'wager', lazarus: 'dawn' }
 export const LOG_FIELDS = { arkham: 'critical' }
 // biometrics fields that were renamed
 export const BIOMETRIC_FIELDS = { bacta: 'recovery' }
+// task fields that were renamed (open, closed and graveyard tasks)
+export const TASK_FIELDS = { lazarusScar: 'dawnScar' }
 // the signature older backup files carry
 export const LEGACY_SIGNATURE = 'WAYNE-OS-DKP'
 // display names stored on the boss and its scars, by new id
@@ -33,30 +35,41 @@ export const BOSS_NAMES = { weight: 'The Weight', entropy: 'Entropy', shadow: 'T
 // hand-offs to the retired fictional roster become a neutral helper name
 export const SIDEKICK_IDS = { nightwing: 'An ally', batgirl: 'An ally', redhood: 'An ally', robin: 'An ally', oracle: 'An ally' }
 
+// What this page load actually copied: { [key]: the exact value copied }.
+let copiedThisLoad = {}
+
 // Copy each legacy key into its new key when the new one is still empty.
-// The legacy copy stays until dropLegacyKeys() runs after a good load.
+// A key only counts as moved once the copy reads back identical. The legacy
+// copy stays until dropLegacyKeys() runs after a good load.
 export function moveLegacyKeys(storage = globalThis.localStorage) {
+  copiedThisLoad = {}
   const moved = []
-  try {
-    for (const k of Object.keys(KEYS)) {
+  for (const k of Object.keys(KEYS)) {
+    try {
       const old = storage.getItem(LEGACY_KEYS[k])
-      if (old != null && storage.getItem(KEYS[k]) == null) {
-        storage.setItem(KEYS[k], old)
-        moved.push(k)
-      }
+      if (old == null || storage.getItem(KEYS[k]) != null) continue
+      storage.setItem(KEYS[k], old)
+      if (storage.getItem(KEYS[k]) !== old) continue // copy did not land intact
+      copiedThisLoad[k] = old
+      moved.push(k)
+    } catch (e) {
+      /* storage full or unavailable — leave this key where it is */
     }
-  } catch (e) {
-    return { moved: [] } // storage unavailable — nothing to move
   }
   return { moved }
 }
 
-// Once the save lives under the new key, the legacy copies can go.
-export function dropLegacyKeys(storage = globalThis.localStorage) {
-  try {
-    if (storage.getItem(KEYS.save) == null) return
-    for (const k of Object.keys(LEGACY_KEYS)) storage.removeItem(LEGACY_KEYS[k])
-  } catch (e) {
-    /* storage unavailable */
+// Drop a legacy key only if THIS load copied it and nothing has written to
+// it since (an old-build tab may still be saving there). Anything else stays.
+export function dropLegacyKeys(storage = globalThis.localStorage, moved = Object.keys(copiedThisLoad)) {
+  for (const k of moved) {
+    try {
+      if (!(k in copiedThisLoad)) continue
+      if (storage.getItem(KEYS[k]) == null) continue
+      if (storage.getItem(LEGACY_KEYS[k]) !== copiedThisLoad[k]) continue
+      storage.removeItem(LEGACY_KEYS[k])
+    } catch (e) {
+      /* storage unavailable */
+    }
   }
 }
