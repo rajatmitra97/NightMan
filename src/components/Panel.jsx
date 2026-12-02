@@ -18,9 +18,9 @@ export default function Panel({ label, title, right, children, className = '', a
         <div className="hud-sweep animate-scan-sweep" />
       </div>
       {label && <span className="panel-label">{label}</span>}
-      {/* Directive 3 — Batcomputer terminal micro-copy */}
+      {/* Directive 3 — Archive terminal micro-copy */}
       {instruction && (
-        <div className="mb-2 font-display text-xs uppercase tracking-widest text-gotham-slate">
+        <div className="mb-2 font-display text-xs uppercase tracking-widest text-night-slate">
           // {instruction}
         </div>
       )}

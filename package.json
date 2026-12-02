@@ -1,9 +1,8 @@
 {
-  "name": "wayne-os",
+  "name": "vigil",
   "private": true,
   "version": "4.0.0",
-  "description": "WAYNE OS // The Dark Knight Protocol — gamified discipline engine",
-  "homepage": "https://rajatmitra97.github.io/WayneEnterprise/",
+  "description": "Vigil: become who you're training to be. A goal and discipline system.",
   "type": "module",
   "scripts": {
     "dev": "vite",

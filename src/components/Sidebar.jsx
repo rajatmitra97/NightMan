@@ -28,7 +28,7 @@ export default function Sidebar() {
       <div className="flex h-[68px] items-center gap-3 border-b border-rule px-5">
         <span className="font-display text-[26px] leading-none text-gold">𓆩⚑𓆪</span>
         <span className="whitespace-nowrap font-display text-[16px] font-bold tracking-[0.18em] text-bone opacity-0 transition-opacity duration-200 group-hover/side:opacity-100">
-          WAYNE<span className="text-hud">OS</span>
+          VIGIL<span className="text-hud">OS</span>
         </span>
       </div>
 
@@ -37,7 +37,7 @@ export default function Sidebar() {
         {TABS.map((t) => {
           const Icon = ICONS[t.icon] || Crosshair
           const active = activeTab === t.id
-          const alert = t.id === 'arkham' && boss && !boss.defeated
+          const alert = t.id === 'ward' && boss && !boss.defeated
           return (
             <button
               key={t.id}
@@ -63,7 +63,7 @@ export default function Sidebar() {
       </nav>
 
       <div className="whitespace-nowrap border-t border-rule px-5 py-4 font-display text-[9px] tracking-[0.3em] text-ash-dim opacity-0 transition-opacity group-hover/side:opacity-100">
-        DARK KNIGHT PROTOCOL · V7
+        SENTINEL PROTOCOL · V7
       </div>
     </motion.aside>
   )

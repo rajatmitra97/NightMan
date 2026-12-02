@@ -1,7 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════════
    TASK ITEM — scaled-up tactical row (Directive 4) + the DOPAMINE TAKEDOWN
    completion sequence (Directive 5): rust flash, CASE CLOSED stamp, a
-   batarang slash through the title, a particle burst, then a spring shrink.
+   throwing star slash through the title, a particle burst, then a spring shrink.
    ═══════════════════════════════════════════════════════════════════ */
 import { useEffect, useMemo, useState } from 'react'
 import { findGoal } from '../lib/goals'
@@ -52,7 +52,7 @@ export default function TaskItem({ task, onEdit, onFocus, onAlibi }) {
   const setBeltActive = useStore((s) => s.setBeltActive)
   const setHovered = useStore((s) => s.setHoveredTask)
   const signal = useStore((s) => s.signal)
-  // one Signal per night, High/Arkham only — the button only shows when allowed
+  // one Signal per night, High/the Ward only — the button only shows when allowed
   const canSignal = useStore((s) => !signalBlock(s, task))
 
   const goals = useStore((s) => s.goals)
@@ -66,14 +66,14 @@ export default function TaskItem({ task, onEdit, onFocus, onAlibi }) {
 
   const meta = THREAT[task.threat]
   const sector = SECTORS[task.sector] || { accent: '#9c5248', name: task.sector }
-  const isArkham = task.threat === 'ARKHAM'
+  const isCritical = task.threat === 'CRITICAL'
   const isSignal = signal?.taskId === task.id
   const rl = recurLabel(task)
   const locked = !!task.locked
   const lowThreat = meta.rank <= 1
   const mutation = task.mutation ? MUTATIONS[task.mutation] : null
-  // Utility Belt — Batarang armed: low-level cases become one-click slice targets
-  const sliceable = beltActive === 'batarang' && lowThreat && !task.done && !locked
+  // Utility Belt — Throwing Star armed: low-level cases become one-click slice targets
+  const sliceable = beltActive === 'star' && lowThreat && !task.done && !locked
 
   const handedOff = !!task.assignedTo
 
@@ -108,7 +108,7 @@ export default function TaskItem({ task, onEdit, onFocus, onAlibi }) {
     setTimeout(() => complete(task.id), 760)
   }
 
-  const accentBorder = mutation ? mutation.color : enraged ? '#D62516' : locked ? '#D73423' : isArkham ? '#D62516' : `${meta.color}66`
+  const accentBorder = mutation ? mutation.color : enraged ? '#D62516' : locked ? '#D73423' : isCritical ? '#D62516' : `${meta.color}66`
 
   return (
     <motion.div
@@ -123,11 +123,11 @@ export default function TaskItem({ task, onEdit, onFocus, onAlibi }) {
         task.done ? 'blur-[2px]' : ''
       } ${
         mutation
-          ? `border ${mutation.cls} animate-arkham-pulse`
+          ? `border ${mutation.cls} animate-critical-pulse`
           : enraged
           ? 'bg-blood/[0.12]'
-          : isArkham
-          ? 'animate-arkham-pulse bg-blood/[0.06]'
+          : isCritical
+          ? 'animate-critical-pulse bg-blood/[0.06]'
           : locked
           ? 'bg-gold/[0.05]'
           : 'border-l-transparent'
@@ -155,7 +155,7 @@ export default function TaskItem({ task, onEdit, onFocus, onAlibi }) {
           style={mutation ? { color: mutation.color } : undefined}
         >
           {task.title}
-          {/* batarang slash */}
+          {/* throwing star slash */}
           {closing && (
             <motion.span
               className="absolute left-0 top-1/2 h-[2px] bg-gold"
@@ -175,7 +175,7 @@ export default function TaskItem({ task, onEdit, onFocus, onAlibi }) {
             </span>
           )}
           {rl && <span className="flex items-center gap-1" style={{ color: '#D62516' }}><Repeat className="h-3.5 w-3.5" /> {rl}</span>}
-          {isSignal && <span className="flex items-center gap-1 text-gold"><Radio className="h-3.5 w-3.5" /> BAT-SIGNAL ×3</span>}
+          {isSignal && <span className="flex items-center gap-1 text-gold"><Radio className="h-3.5 w-3.5" /> BEACON ×3</span>}
           {handedOff && <span className="flex items-center gap-1 text-bone-dim"><UserCheck className="h-3.5 w-3.5" /> WITH {task.assignedTo.toUpperCase()}{task.followUpOn ? ` · CHECK ${task.followUpOn}` : ''}</span>}
           {prepActive && <span className="flex items-center gap-1 text-gold"><Clock className="h-3.5 w-3.5" /> PREP {fmt(task.prepUntil - now)}</span>}
           {enraged && <span className="flex items-center gap-1 text-blood"><Flame className="h-3.5 w-3.5" /> ENRAGED · ×10</span>}
@@ -192,7 +192,7 @@ export default function TaskItem({ task, onEdit, onFocus, onAlibi }) {
       <div className="flex items-center gap-1.5">
         <span
           className="border px-2 py-1 font-display text-[11px] font-semibold tracking-[0.12em]"
-          style={{ color: meta.color, borderColor: `${meta.color}66`, background: isArkham ? 'rgba(145,45,36,0.12)' : 'transparent' }}
+          style={{ color: meta.color, borderColor: `${meta.color}66`, background: isCritical ? 'rgba(145,45,36,0.12)' : 'transparent' }}
         >
           {meta.tag}
         </span>
@@ -200,7 +200,7 @@ export default function TaskItem({ task, onEdit, onFocus, onAlibi }) {
         {abandonQuote ? (
           <div className="flex items-center gap-2 border border-blood/60 bg-blood/10 px-2 py-1.5">
             <span className="font-display text-[12px] font-semibold tracking-[0.08em] text-blood">
-              ABANDON? −{abandonQuote.xp} XP{abandonQuote.coins ? ` · −${abandonQuote.coins} WC` : ''}
+              ABANDON? −{abandonQuote.xp} XP{abandonQuote.coins ? ` · −${abandonQuote.coins} MK` : ''}
             </span>
             <button
               onClick={() => { setAbandonQuote(null); remove(task.id) }}
@@ -224,21 +224,21 @@ export default function TaskItem({ task, onEdit, onFocus, onAlibi }) {
           </button>
         ) : (
           <div className="flex items-center gap-0.5 opacity-100 transition md:opacity-0 md:group-hover:opacity-100">
-            <IconBtn icon={Eye} onClick={() => onFocus(task)} title="Detective Vision" className="text-ash hover:text-hud" />
+            <IconBtn icon={Eye} onClick={() => onFocus(task)} title="Deep Watch" className="text-ash hover:text-hud" />
             {!task.prepInvoked && <IconBtn icon={Clock} onClick={() => requirePrep(task.id, PREP_DEFAULT_MS)} title="Require Prep Time" className="text-ash hover:text-gold" />}
-            {!isSignal && canSignal && <IconBtn icon={Radio} onClick={() => setSignal(task.id)} title="Light the Bat-Signal — one per night, locked once lit" className="text-ash hover:text-gold" />}
+            {!isSignal && canSignal && <IconBtn icon={Radio} onClick={() => setSignal(task.id)} title="Light the Beacon — one per night, locked once lit" className="text-ash hover:text-gold" />}
             <IconBtn icon={Pencil} onClick={() => openContext(task.id)} title="Open dossier" className="text-ash hover:text-acid" />
-            <IconBtn icon={Trash2} onClick={askAbandon} title={task.prepInvoked ? 'Abandon — Joker Chaos ×10!' : 'Abandon (free for 10 minutes after intake, then it counts as a failure)'} className={task.prepInvoked ? 'text-blood/70 hover:text-blood' : 'text-ash hover:text-blood'} />
+            <IconBtn icon={Trash2} onClick={askAbandon} title={task.prepInvoked ? 'Abandon — Entropy ×10!' : 'Abandon (free for 10 minutes after intake, then it counts as a failure)'} className={task.prepInvoked ? 'text-blood/70 hover:text-blood' : 'text-ash hover:text-blood'} />
           </div>
         )}
 
       </div>
 
-      {/* ═══ UTILITY BELT · BATARANG SLICE TARGET ═══ */}
+      {/* ═══ UTILITY BELT · THROWING STAR SLICE TARGET ═══ */}
       {sliceable && (
         <motion.button
           onClick={() => { takedown(); setBeltActive(null) }}
-          title="Slice (Batarang)"
+          title="Slice (Throwing Star)"
           className="absolute inset-0 z-30 flex items-center justify-center"
           style={{ cursor: 'crosshair', background: 'rgba(214,37,22,0.06)' }}
           initial={{ opacity: 0 }}

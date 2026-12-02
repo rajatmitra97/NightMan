@@ -1,6 +1,6 @@
-/* Wayne-Tech Vault — export/import the full save as a JSON file so the
+/* the Vault — export/import the full save as a JSON file so the
    crusade is never lost. Imports are validated and summarised first, and the
-   current save is kept aside (localStorage 'wayneOSv3-preimport') before it is
+   current save is kept aside (localStorage 'vigil-preimport') before it is
    replaced. Also home to the night-boundary setting. */
 import { useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
@@ -23,7 +23,7 @@ export default function BackupPanel() {
   const [confirmReset, setConfirmReset] = useState(false)
   const [pending, setPending] = useState(null) // validated import awaiting confirmation
 
-  const doExport = () => downloadText(`wayne-os-backup-${todayKey()}.json`, exportSave())
+  const doExport = () => downloadText(`vigil-backup-${todayKey()}.json`, exportSave())
 
   const doImport = (e) => {
     const file = e.target.files?.[0]
@@ -31,7 +31,7 @@ export default function BackupPanel() {
     const reader = new FileReader()
     reader.onload = () => {
       const result = readSaveText(String(reader.result), initialData())
-      if (!result.ok) pushToast('ALFRED', `${result.error} Nothing was changed, sir.`, 'blood')
+      if (!result.ok) pushToast('KEEPER', `${result.error} Nothing was changed.`, 'blood')
       else setPending({ ...result, name: file.name })
     }
     reader.readAsText(file)
@@ -45,7 +45,7 @@ export default function BackupPanel() {
 
   return (
     <Panel
-      label="XIV · Wayne-Tech Vault"
+      label="XIV · the Vault"
       title={<>Save <em className="not-italic font-light text-bone-dim">Backup</em></>}
       className="col-span-12 lg:col-span-6"
     >
@@ -105,7 +105,7 @@ export default function BackupPanel() {
               <div className="grid grid-cols-2 gap-x-4 gap-y-1 font-mono text-[12px] text-bone sm:grid-cols-3">
                 <span>open cases: {pending.summary.openCases}</span>
                 <span>closed cases: {pending.summary.closedCases}</span>
-                <span>coins: {pending.summary.coins} WC</span>
+                <span>coins: {pending.summary.coins} MK</span>
                 <span>composite: LV {pending.summary.composite}</span>
                 <span>streak: {pending.summary.streak}</span>
                 <span>since: {pending.summary.firstNight}</span>

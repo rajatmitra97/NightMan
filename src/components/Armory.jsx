@@ -1,7 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════════
-   THE ARMORY — Wayne Tech gadget shop. Cards unfold transformer-style:
+   THE ARMORY — Vigil gadget shop. Cards unfold transformer-style:
    a mechanical two-flap deploy, corner brackets snapping into place, a
-   spark ring on purchase. Spend Wayne Coins, fill the utility belt.
+   spark ring on purchase. Spend Marks, fill the utility belt.
    ═══════════════════════════════════════════════════════════════════ */
 import { useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
@@ -93,7 +93,7 @@ function GadgetCard({ gadget, owned, affordable, onBuy }) {
               <p className="font-mono text-[12px] leading-relaxed text-bone-dim">{gadget.desc}</p>
               <p className="mt-1.5 font-serif text-[13px] italic text-hud/80">“{gadget.perk}”</p>
               <div className="mt-3 flex items-center justify-between">
-                <span className="font-display text-[10px] tracking-[0.2em] text-ash">WAYNE TECH · CLASSIFIED</span>
+                <span className="font-display text-[10px] tracking-[0.2em] text-ash">VIGIL TECH · CLASSIFIED</span>
                 {owned ? (
                   <span className="font-display text-[12px] tracking-[0.15em] text-gold">IN UTILITY BELT</span>
                 ) : (
@@ -106,7 +106,7 @@ function GadgetCard({ gadget, owned, affordable, onBuy }) {
                         : 'cursor-not-allowed border border-rule text-ash'
                     }`}
                   >
-                    {affordable ? <>DEPLOY · {gadget.cost} WC</> : <><Lock size={12} /> {gadget.cost} WC</>}
+                    {affordable ? <>DEPLOY · {gadget.cost} MK</> : <><Lock size={12} /> {gadget.cost} MK</>}
                   </button>
                 )}
               </div>
@@ -127,8 +127,8 @@ export default function Armory() {
     <Panel
       label="XV · The Armory"
       title="The Armory"
-      instruction="REQUISITION: SPEND WAYNE COINS"
-      right={`${owned.length}/${GADGETS.length} · ${coins} WC`}
+      instruction="REQUISITION: SPEND MARKS"
+      right={`${owned.length}/${GADGETS.length} · ${coins} MK`}
       className="col-span-12 lg:col-span-6"
       accent="#D62516"
     >

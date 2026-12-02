@@ -17,3 +17,6 @@ yarn-error.log*
 # local tooling
 .superpowers/
 .claude/worktrees/
+
+# AI-art originals (~99 MB) stay local; the build uses the WebP copies in public/assets
+art-source/vigil/

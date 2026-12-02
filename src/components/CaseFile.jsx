@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════
-   THE CASE FILE — the one list of what you owe Gotham.
+   THE CASE FILE — the one list of what you owe Ashmoor.
    One intake only: the DECRYPT button (or Cmd/Ctrl+K) opens the Command
    Console; raw thoughts go through the Wiretap bar and wait under INTEL
    until you commit them to patrol. Handed-off cases stay here, marked.
@@ -17,7 +17,7 @@ import AlibiModal from './AlibiModal'
 const TABS = [
   { key: 'open', label: 'Open' },
   { key: 'intel', label: 'Intel' },
-  { key: 'arkham', label: 'Arkham' },
+  { key: 'critical', label: 'Critical' },
   { key: 'routes', label: 'Patrols' },
   { key: 'closed', label: 'Closed' },
 ]
@@ -35,7 +35,7 @@ export default function CaseFile() {
   const [focusing, setFocusing] = useState(null)
   const [alibiing, setAlibiing] = useState(null)
 
-  // Cowl boundary: each identity only sees its own sectors' open, on-patrol cases.
+  // Mask boundary: each identity only sees its own sectors' open, on-patrol cases.
   const open = useMemo(
     () => sortByThreat(tasks.filter((t) => !t.done && t.status !== 'backlog' && visibleSectors.includes(t.sector))),
     [tasks, visibleSectors]
@@ -45,12 +45,12 @@ export default function CaseFile() {
   const list = useMemo(() => {
     if (tab === 'open') return open
     if (tab === 'intel') return intel
-    if (tab === 'arkham') return open.filter((t) => t.threat === 'ARKHAM')
+    if (tab === 'critical') return open.filter((t) => t.threat === 'CRITICAL')
     if (tab === 'routes') return sortByThreat(tasks.filter((t) => t.recur !== RECUR.NONE && visibleSectors.includes(t.sector)))
     return closed.slice(0, 40)
   }, [tab, open, intel, tasks, closed, visibleSectors])
 
-  const arkhamCount = open.filter((t) => t.threat === 'ARKHAM').length
+  const criticalCount = open.filter((t) => t.threat === 'CRITICAL').length
 
   return (
     <>
@@ -58,7 +58,7 @@ export default function CaseFile() {
         label="I · Case File"
         title={<>The <em className="not-italic font-light text-bone-dim">Case File</em></>}
         instruction="ACTIVE CASES: EXECUTE OR SUFFER"
-        right={`${open.length} OPEN · ${arkhamCount} ARKHAM${hiddenCount ? ` · ${hiddenCount} OFF-DUTY` : ''}`}
+        right={`${open.length} OPEN · ${criticalCount} CRITICAL${hiddenCount ? ` · ${hiddenCount} OFF-DUTY` : ''}`}
         className="col-span-12 lg:col-span-8"
       >
         {/* the single intake — opens the Command Console (Cmd/Ctrl+K) */}
@@ -98,7 +98,7 @@ export default function CaseFile() {
                   ? 'No closed cases yet. The night is young.'
                   : tab === 'intel'
                   ? 'No raw intel. Capture a thought in the Wiretap bar below.'
-                  : 'A quiet night in Gotham. Decrypt new intel.'}
+                  : 'A quiet night in Ashmoor. Decrypt new intel.'}
               </p>
             ) : tab === 'closed' ? (
               list.map((t) => (

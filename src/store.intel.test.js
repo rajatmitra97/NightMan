@@ -40,3 +40,10 @@ describe('parseIntel @goal', () => {
     expect(r.title).toBe('email @ noon')
   })
 })
+
+describe('threat tokens', () => {
+  it('!critical and !crit set the top threat', () => {
+    expect(parseIntel('fix the roof !critical').threat).toBe('CRITICAL')
+    expect(parseIntel('fix the roof !crit').threat).toBe('CRITICAL')
+  })
+})

@@ -2,7 +2,7 @@
    THE TACTICAL UTILITY BELT — functional drag-and-drop gadgets.
    Drag a gadget onto the world; on drop we read what's under the pointer
    (data-* attributes) and fire its effect.
-     · Batarang  → pending low-threat slot → instant COMPLETE
+     · Throwing Star  → pending low-threat slot → instant COMPLETE
      · Smoke      → a FAILED (red) slot → forgive, reset to PENDING
    Hidden entirely until you own a gadget (no empty dock nagging you).
    ═══════════════════════════════════════════════════════════════════ */
@@ -16,7 +16,7 @@ const asset = (p) => `${import.meta.env.BASE_URL}${p}`
 function GadgetIcon({ gadget }) {
   const [broken, setBroken] = useState(false)
   if (broken) {
-    return <span className="flex h-9 w-9 items-center justify-center font-display text-[22px] text-hud">{gadget.id === 'batarang' ? '➤' : '◆'}</span>
+    return <span className="flex h-9 w-9 items-center justify-center font-display text-[22px] text-hud">{gadget.id === 'star' ? '➤' : '◆'}</span>
   }
   return <img src={asset(GADGET_ASSETS[gadget.id] || '')} alt={gadget.name} onError={() => setBroken(true)} className="pointer-events-none h-9 w-9 object-contain drop-shadow-2xl" />
 }
@@ -40,13 +40,13 @@ export default function UtilityBelt() {
     const tool = GADGET_TOOLS[gadgetId]
     const flash = () => { setSlash({ x: point.x, y: point.y }); setTimeout(() => setSlash(null), 500) }
 
-    if (gadgetId === 'batarang' && slotEl) {
+    if (gadgetId === 'star' && slotEl) {
       if (slotEl.getAttribute('data-state') === 'pending' && slotEl.getAttribute('data-low') === '1') {
         const [wd, mins] = slotEl.getAttribute('data-slot').split(':').map(Number)
         resolveDone(wd, mins); flash()
-        pushToast('BATARANG', 'Sliced clean. Case closed.', 'gold'); return
+        pushToast('THROWING STAR', 'Sliced clean. Case closed.', 'gold'); return
       }
-      pushToast('BATARANG', 'Only pending, low-threat cases can be sliced.', 'blood'); return
+      pushToast('THROWING STAR', 'Only pending, low-threat cases can be sliced.', 'blood'); return
     }
     if (gadgetId === 'smoke' && slotEl) {
       if (slotEl.getAttribute('data-state') === 'failed') {
@@ -75,7 +75,7 @@ export default function UtilityBelt() {
 
       <div className="pointer-events-none fixed inset-x-0 bottom-0 z-[6200] flex justify-center pb-3">
         <motion.div layout className="glass hud-corners pointer-events-auto flex items-end gap-2.5 px-4 py-2.5" style={{ borderColor: 'rgba(214,37,22,0.4)' }}>
-          <span className="mb-1 mr-1 font-display text-[10px] tracking-[0.25em] text-gotham-slate">// BELT</span>
+          <span className="mb-1 mr-1 font-display text-[10px] tracking-[0.25em] text-night-slate">// BELT</span>
           {(
             ownedGadgets.map((g) => {
               const tool = GADGET_TOOLS[g.id]

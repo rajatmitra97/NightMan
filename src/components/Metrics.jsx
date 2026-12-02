@@ -13,7 +13,7 @@ export default function Metrics() {
   const closedCount = st.closedTasks.filter((t) => !t.failed).length
   const total = selectCompositeLevel({ sectors: st.sectors })
 
-  const scars = st.lazarus?.scars?.length || 0
+  const scars = st.dawn?.scars?.length || 0
   const cells = [
     { n: closedCount, l: 'missions executed' },
     { n: st.streak, l: 'consecutive nights on patrol' },
@@ -21,7 +21,7 @@ export default function Metrics() {
     { n: st.upgradesEarned, l: 'upgrades earned', tone: 'acid' },
     { n: total, l: 'composite mastery' },
     scars > 0
-      ? { n: scars, l: 'lazarus scars — never forgotten', tone: 'lazarus' }
+      ? { n: scars, l: 'second-dawn scars — never forgotten', tone: 'dawn' }
       : { n: nights(st.firstNight), l: 'nights since the alley' },
   ]
 
@@ -34,7 +34,7 @@ export default function Metrics() {
               className={`font-display text-[42px] font-bold leading-none tabular-nums ${
                 c.tone === 'blood' ? 'text-blood' : c.tone === 'acid' ? 'text-acid' : 'text-gold'
               }`}
-              style={c.tone === 'lazarus' ? { color: '#1aff8c' } : undefined}
+              style={c.tone === 'dawn' ? { color: '#1aff8c' } : undefined}
             >
               {c.n}
             </span>

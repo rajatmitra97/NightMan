@@ -6,8 +6,8 @@ import { migrateBoard, failureLink, matchGoal } from './goals'
 describe('failureLink', () => {
   const p = { id: 'p', if: 'a', then: 'b' }
   it('returns plans and whether cause matches the obstacle', () => {
-    expect(failureLink({ obstacle: { cause: 'freeze' }, plans: [p] }, 'freeze')).toEqual({ plans: [p], matchesObstacle: true })
-    expect(failureLink({ obstacle: { cause: 'freeze' }, plans: [p] }, 'ivy').matchesObstacle).toBe(false)
+    expect(failureLink({ obstacle: { cause: 'frost' }, plans: [p] }, 'frost')).toEqual({ plans: [p], matchesObstacle: true })
+    expect(failureLink({ obstacle: { cause: 'frost' }, plans: [p] }, 'lure').matchesObstacle).toBe(false)
   })
   it('is null-safe', () => {
     expect(failureLink(null, 'x')).toEqual({ plans: [], matchesObstacle: false })
@@ -61,7 +61,7 @@ describe('nextAction', () => {
   const g = { id: 'g1', milestones: [{ id: 'm1', title: 'Buy shoes', done: false }] }
   it('prefers a linked task scheduled tonight, then threat order', () => {
     const tasks = [
-      { id: 'a', goalId: 'g1', threat: 'ARKHAM', done: false, status: 'patrol', createdAt: 1 },
+      { id: 'a', goalId: 'g1', threat: 'CRITICAL', done: false, status: 'patrol', createdAt: 1 },
       { id: 'b', goalId: 'g1', threat: 'LOW', done: false, status: 'patrol', scheduledFor: '2026-12-01', createdAt: 2 },
     ]
     expect(nextAction(g, tasks, '2026-12-01')).toEqual({ kind: 'task', task: tasks[1] })
@@ -74,14 +74,14 @@ describe('nextAction', () => {
     expect(nextAction({ id: 'g1', milestones: [] }, [{ id: 'x', goalId: 'gone', done: false, threat: 'LOW' }], '2026-12-01').kind).toBe('none'))
   it('breaks ties by threat order, then createdAt', () => {
     const t = (id, threat, createdAt) => ({ id, goalId: 'g1', threat, done: false, status: 'patrol', createdAt })
-    const byThreat = [t('low', 'LOW', 1), t('ark', 'ARKHAM', 2)]
+    const byThreat = [t('low', 'LOW', 1), t('ark', 'CRITICAL', 2)]
     expect(nextAction(g, byThreat, '2026-12-01').task.id).toBe('ark')
     const byAge = [t('new', 'HIGH', 5), t('old', 'HIGH', 3)]
     expect(nextAction(g, byAge, '2026-12-01').task.id).toBe('old')
   })
   it('ranks backlog tasks after non-backlog ones', () => {
     const tasks = [
-      { id: 'a', goalId: 'g1', threat: 'ARKHAM', done: false, status: 'backlog', createdAt: 1 },
+      { id: 'a', goalId: 'g1', threat: 'CRITICAL', done: false, status: 'backlog', createdAt: 1 },
       { id: 'b', goalId: 'g1', threat: 'LOW', done: false, status: 'patrol', createdAt: 2 },
     ]
     expect(nextAction(g, tasks, '2026-12-01')).toEqual({ kind: 'task', task: tasks[1] })

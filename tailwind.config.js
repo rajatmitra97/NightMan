@@ -1,5 +1,5 @@
 /** @type {import('tailwindcss').Config} */
-// GOTHAM TERMINAL palette — Vantablack, bone, one gold leaf, Arkham channels.
+// NIGHT TERMINAL palette — Vantablack, bone, one gold leaf, critical channels.
 export default {
   content: ['./index.html', './src/**/*.{js,jsx}'],
   theme: {
@@ -7,12 +7,12 @@ export default {
       colors: {
         // ─── CRIMSON PROTOCOL — neon-red blood palette ─────────────
         // 060303 · 380705 · 450808 · D73423 · D62516
-        gotham: {
+        night: {
           navy: '#060303', // base black
           cyan: '#450808', // panel maroon
           slate: '#9c5248', // muted dusty-red text/lines
           rust: '#D73423', // primary accent / CTA / active
-          blood: '#D62516', // alerts / arkham / neon outline
+          blood: '#D62516', // alerts / critical / neon outline
         },
         // Re-pointed semantic tokens so the whole OS shifts at once.
         void: {
@@ -27,13 +27,13 @@ export default {
         gold: { DEFAULT: '#D73423', dim: '#8a1c12', bright: '#ff5638' }, // → primary accent (CTA)
         blood: { DEFAULT: '#D62516', soft: '#b51f12', dim: '#450808' }, // alerts / destructive
         acid: { DEFAULT: '#c0392b', soft: '#a83020', dim: '#5a140d' }, // retired → mid red
-        chaos: { DEFAULT: '#8a2be2', dim: '#4a1f6e' }, // Joker purple, kept sparingly
-        batblue: '#9c5248',
+        chaos: { DEFAULT: '#8a2be2', dim: '#4a1f6e' }, // entropy purple, kept sparingly
+        ember: '#9c5248',
         hud: { DEFAULT: '#D62516', dim: '#5a100b' }, // neon-red HUD / outlines
         neon: '#ff3422', // hot neon-red for glowing outlines
 
-        // ─── THE BILLIONAIRE'S FACADE — Wayne Mode penthouse palette ──
-        wayne: {
+        // ─── THE DAY SELF — warm, frosted daylight palette ──
+        day: {
           base: '#fefefe', // blinding white background
           surface: '#f9f6f2', // expensive ivory cards
           border: '#e2e2e4', // subtle dividers / glass borders
@@ -42,11 +42,11 @@ export default {
           ink: '#4a4a4f', // (added) readable graphite for body copy
         },
 
-        // ─── ARKHAM MUTATION debuff hues ──────────────────────────
+        // ─── MUTATION debuff hues ──────────────────────────
         mutate: {
-          freeze: '#7ad7ff', // Mr. Freeze ice-blue
-          riddler: '#39ff14', // Riddler neon green
-          scarecrow: '#c9a73a', // Scarecrow sickly yellow-brown
+          frost: '#7ad7ff', // the Frost: ice-blue
+          fog: '#39ff14', // the Fog: neon green
+          dread: '#c9a73a', // Dread: sickly yellow-brown
         },
       },
       fontFamily: {
@@ -59,10 +59,10 @@ export default {
       boxShadow: {
         glass: '0 8px 40px -12px rgba(0,0,0,0.9), inset 0 1px 0 rgba(255,255,255,0.04)',
         gold: '0 0 24px -4px rgba(215,52,35,0.5)',
-        arkham: '0 0 28px -2px rgba(214,37,22,0.6)',
+        critical: '0 0 28px -2px rgba(214,37,22,0.6)',
       },
       keyframes: {
-        'arkham-pulse': {
+        'critical-pulse': {
           '0%,100%': { boxShadow: '0 0 0 0 rgba(179,0,0,0.0), inset 0 0 18px -8px rgba(179,0,0,0.6)' },
           '50%': { boxShadow: '0 0 24px -4px rgba(179,0,0,0.7), inset 0 0 24px -6px rgba(179,0,0,0.85)' },
         },
@@ -87,7 +87,7 @@ export default {
           '0%': { opacity: '0', transform: 'translateY(8px)', filter: 'blur(6px)' },
           '100%': { opacity: '1', transform: 'translateY(0)', filter: 'blur(0)' },
         },
-        // GCPD Dispatch — a rust laser sweeping the active hour
+        // WATCH Dispatch — a rust laser sweeping the active hour
         'laser-scan': {
           '0%': { transform: 'translateY(-100%)', opacity: '0' },
           '20%': { opacity: '1' },
@@ -98,7 +98,7 @@ export default {
           '0%,100%': { boxShadow: '0 0 0 0 rgba(214,37,22,0)' },
           '50%': { boxShadow: '0 0 22px -2px rgba(255,52,34,0.85), inset 0 0 16px -6px rgba(214,37,22,0.7)' },
         },
-        // Scarecrow fear-toxin jump-scare — violent shake + hue lurch
+        // Dread jump-scare — violent shake + hue lurch
         'scare-glitch': {
           '0%,100%': { transform: 'translate(0,0)', filter: 'none' },
           '10%': { transform: 'translate(-8px,4px) skewX(3deg)', filter: 'hue-rotate(40deg) saturate(2.4)' },
@@ -109,7 +109,7 @@ export default {
         },
       },
       animation: {
-        'arkham-pulse': 'arkham-pulse 2s ease-in-out infinite',
+        'critical-pulse': 'critical-pulse 2s ease-in-out infinite',
         'fear-toxin': 'fear-toxin 1.2s ease-out',
         flicker: 'flicker 3s ease-in-out infinite',
         'scan-sweep': 'scan-sweep 6s linear infinite',

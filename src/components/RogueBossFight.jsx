@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════
-   THE ARKHAM BOSS FIGHT — a shared weekly health bar.
+   THE CRITICAL BOSS FIGHT — a shared weekly health bar.
    Every closed case wounds the week's escaped Rogue. Deplete the bar
    before Sunday midnight for a permanent XP multiplier. Fail → a scar.
    ═══════════════════════════════════════════════════════════════════ */
@@ -19,7 +19,7 @@ export default function RogueBossFight() {
 
   if (!boss) {
     return (
-      <Panel label="Arkham" title="Boss Fight" instruction="STAND BY: SYNCING THREAT FEED" className="col-span-12" accent="#D62516">
+      <Panel label="The Ward" title="Boss Fight" instruction="STAND BY: SYNCING THREAT FEED" className="col-span-12" accent="#D62516">
         <p className="py-8 text-center font-serif text-[14px] italic text-ash-dim">Triangulating this week's escapee…</p>
       </Panel>
     )
@@ -30,7 +30,7 @@ export default function RogueBossFight() {
 
   return (
     <Panel
-      label="Arkham"
+      label="The Ward"
       title="This Week's Escapee"
       instruction="WEEKLY TARGET: DEPLETE BEFORE SUNDAY"
       right={`+${Math.round(bossBuffs * BOSS_BUFF_STEP * 100)}% PERMA-XP`}
@@ -38,7 +38,7 @@ export default function RogueBossFight() {
       accent={boss.color}
     >
       <div className="grid items-center gap-5 md:grid-cols-[260px_1fr]">
-        {/* silhouette — PNG: /public/assets/boss-silhouette.png (or per-boss) */}
+        {/* silhouette — PNG: /public/assets/boss-shadow.webp */}
         <div className="relative flex h-64 items-end justify-center overflow-hidden rounded-lg border border-rule bg-gradient-to-b from-void-card to-void">
           <div className="pointer-events-none absolute inset-0" style={{ background: `radial-gradient(ellipse at 50% 80%, ${boss.color}22, transparent 65%)` }} />
           <BossArt boss={boss} defeated={boss.defeated} />
@@ -93,7 +93,7 @@ export default function RogueBossFight() {
 
           {scars.length > 0 && (
             <div className="mt-3 font-display text-[10px] tracking-[0.18em] text-blood">
-              ✖ {scars.length} ESCAPED · GOTHAM SCARRED
+              ✖ {scars.length} ESCAPED · ASHMOOR SCARRED
             </div>
           )}
         </div>
@@ -117,7 +117,7 @@ function BossArt({ boss, defeated }) {
   }
   return (
     <motion.img
-      src={asset('assets/boss-silhouette.png')}
+      src={asset('assets/boss-shadow.webp')}
       alt={boss.name}
       onError={() => setBroken(true)}
       animate={{ opacity: defeated ? 0.3 : 0.92 }}

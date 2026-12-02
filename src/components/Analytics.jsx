@@ -1,4 +1,4 @@
-/* Batcomputer Analytics — 30-day historical telemetry with a reactive
+/* Archive Analytics — 30-day historical telemetry with a reactive
    verdict that motivates or terrifies based on recent discipline. */
 import { useMemo } from 'react'
 import {
@@ -12,7 +12,7 @@ import {
 } from 'recharts'
 import { useStore, build30DaySeries } from '../store'
 import Panel from './Panel'
-import ArkhamWing from './ArkhamWing'
+import WardWing from './WardWing'
 
 function verdict(series) {
   const last7 = series.slice(-7).reduce((s, d) => s + d.points, 0)
@@ -22,12 +22,12 @@ function verdict(series) {
   if (last7 === 0)
     return {
       tone: 'blood',
-      text: 'Total silence on the monitors, Master Wayne. Gotham has been left to the wolves this week.',
+      text: 'Total silence on the monitors, friend. Ashmoor has been left to the wolves this week.',
     }
   if (last7 < prev7 * 0.6)
     return {
       tone: 'blood',
-      text: 'Your discipline has faltered this week. The numbers are falling. Gotham is suffering for it.',
+      text: 'Your discipline has faltered this week. The numbers are falling. Ashmoor is suffering for it.',
     }
   if (last7 > prev7 * 1.25 || activeDays >= 6)
     return {
@@ -36,7 +36,7 @@ function verdict(series) {
     }
   return {
     tone: 'bone',
-    text: 'Holding the line, sir. Steady is survivable — but legends are not built on steady alone.',
+    text: 'Holding the line. Steady is survivable — but legends are not built on steady alone.',
   }
 }
 
@@ -62,7 +62,7 @@ export default function Analytics() {
 
   return (
     <Panel
-      label="XII · Batcomputer"
+      label="XII · Archive"
       title={<>Historical <em className="not-italic font-light text-bone-dim">Telemetry</em></>}
       instruction="ANALYSIS: 30-NIGHT DISCIPLINE TREND"
       right={`${total30} XP · 30 NIGHTS`}
@@ -74,7 +74,7 @@ export default function Analytics() {
       >
         “{v.text}”
         <span className="mt-1 block font-display text-[9px] not-italic tracking-[0.3em] text-ash">
-          — ALFRED, READING THE MONITORS
+          — KEEPER, READING THE MONITORS
         </span>
       </div>
 
@@ -120,7 +120,7 @@ export default function Analytics() {
         <span>DAILY AVG · {Math.round(total30 / 30)} XP</span>
       </div>
 
-      <ArkhamWing />
+      <WardWing />
     </Panel>
   )
 }

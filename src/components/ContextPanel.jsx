@@ -80,7 +80,7 @@ export default function ContextPanel() {
           className="sticky top-0 z-30 hidden h-screen w-80 shrink-0 overflow-y-auto border-l border-rule bg-void/95 p-5 backdrop-blur-xl lg:block"
         >
           <div className="mb-1 flex items-center justify-between">
-            <span className="font-display text-xs uppercase tracking-widest text-gotham-slate">// CASE DOSSIER</span>
+            <span className="font-display text-xs uppercase tracking-widest text-night-slate">// CASE DOSSIER</span>
             <button onClick={close} className="text-ash transition hover:text-bone"><X className="h-5 w-5" /></button>
           </div>
 
@@ -170,7 +170,7 @@ export default function ContextPanel() {
             {abandonQuote ? (
               <div className="border border-blood/60 bg-blood/10 p-2.5">
                 <div className="mb-2 font-display text-[12px] font-semibold tracking-[0.08em] text-blood">
-                  ABANDON COUNTS AS A FAILURE: −{abandonQuote.xp} XP{abandonQuote.coins ? ` · −${abandonQuote.coins} WC` : ''}, STREAK RESETS
+                  ABANDON COUNTS AS A FAILURE: −{abandonQuote.xp} XP{abandonQuote.coins ? ` · −${abandonQuote.coins} MK` : ''}, STREAK RESETS
                 </div>
                 <div className="flex gap-2">
                   <button onClick={() => { remove(id); close() }} className="flex-1 bg-blood py-1.5 font-display text-[12px] font-semibold tracking-[0.12em] text-bone">CONFIRM</button>

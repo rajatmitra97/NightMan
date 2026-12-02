@@ -1,14 +1,67 @@
 /* ═══════════════════════════════════════════════════════════════════
-   WAYNE-TECH VAULT — save-file reading and validation.
+   THE VAULT — save-file reading and validation.
    A save is never trusted blindly: it is unwrapped, checked key by key
    against the defaults, and summarised so the user can confirm before
    anything is replaced. Pure functions, no store access.
    ═══════════════════════════════════════════════════════════════════ */
-import { SECTORS, SECTOR_ORDER, THREAT, LEVELS_PER_SECTOR, LEGACY_SIDEKICK_NAMES, GOAL_KINDS } from '../constants'
+import { SECTORS, SECTOR_ORDER, THREAT, LEVELS_PER_SECTOR, GOAL_KINDS, BOSSES } from '../constants'
 
 import { migrateBoard } from './goals'
+import { ID_MAPS, STATE_KEYS, LOG_FIELDS, BIOMETRIC_FIELDS, TASK_FIELDS, LEGACY_SIGNATURE, BOSS_NAMES, SIDEKICK_IDS } from './legacyKeys'
 
-export const SAVE_SIGNATURE = 'WAYNE-OS-DKP'
+export const SAVE_SIGNATURE = 'VIGIL'
+const SIGNATURES = [SAVE_SIGNATURE, LEGACY_SIGNATURE]
+
+// old → new through one map; values already new (or unknown) pass through,
+// so running this twice changes nothing.
+const remap = (map, v) => (typeof v === 'string' && map[v] ? map[v] : v)
+const renameKeys = (map, obj) =>
+  Object.fromEntries(Object.entries(obj).map(([k, v]) => [map[k] || k, v]))
+
+// Map every pre-rebrand id and key in a raw save to its new name. Pure and
+// idempotent; runs before validation so tasks keep a threat it recognises.
+export function migrateLegacyIds(input) {
+  if (!isObj(input)) return input
+  const out = { ...input }
+  Object.entries(STATE_KEYS).forEach(([old, nu]) => {
+    if (old in out) {
+      if (!(nu in out)) out[nu] = out[old]
+      delete out[old]
+    }
+  })
+  out.mode = remap(ID_MAPS.mode, out.mode)
+  out.activeTab = remap(ID_MAPS.tab, out.activeTab)
+  if (isObj(out.rogueStats)) out.rogueStats = renameKeys(ID_MAPS.rogue, out.rogueStats)
+  const fixTask = (t) => {
+    if (!isObj(t)) return t
+    const n = { ...renameKeys(TASK_FIELDS, t), threat: remap(ID_MAPS.threat, t.threat) }
+    if ('rogue' in t) n.rogue = remap(ID_MAPS.rogue, t.rogue)
+    if ('mutation' in t) n.mutation = remap(ID_MAPS.mutation, t.mutation)
+    return n
+  }
+  if (Array.isArray(out.tasks)) out.tasks = out.tasks.map(fixTask)
+  if (Array.isArray(out.closedTasks)) out.closedTasks = out.closedTasks.map(fixTask)
+  if (Array.isArray(out.graveyard)) out.graveyard = out.graveyard.map(fixTask)
+  if (Array.isArray(out.completionLog))
+    out.completionLog = out.completionLog.map((d) => (isObj(d) ? renameKeys(LOG_FIELDS, d) : d))
+  const fixBoss = (b) => {
+    if (!isObj(b)) return b
+    const id = remap(ID_MAPS.boss, b.id)
+    if (id === b.id) return b
+    // a renamed boss takes its new name, tag and colour from the current roster
+    const fresh = BOSSES.find((x) => x.id === id)
+    return { ...b, id, name: BOSS_NAMES[id] || b.name, ...(fresh && 'tag' in b ? { tag: fresh.tag } : {}), ...(fresh && 'color' in b ? { color: fresh.color } : {}) }
+  }
+  out.boss = fixBoss(out.boss)
+  if (Array.isArray(out.bossScars)) out.bossScars = out.bossScars.map(fixBoss)
+  if (isObj(out.biometrics)) out.biometrics = renameKeys(BIOMETRIC_FIELDS, out.biometrics)
+  if (Array.isArray(out.gadgets)) out.gadgets = out.gadgets.map((g) => remap(ID_MAPS.gadget, g))
+  if (Array.isArray(out.goals))
+    out.goals = out.goals.map((g) =>
+      isObj(g) && isObj(g.obstacle) ? { ...g, obstacle: { ...g.obstacle, cause: remap(ID_MAPS.rogue, g.obstacle.cause) } } : g
+    )
+  return out
+}
 
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v)
 const kindOf = (v) => (v === null ? 'null' : Array.isArray(v) ? 'array' : typeof v)
@@ -18,7 +71,7 @@ const finite = (n) => typeof n === 'number' && Number.isFinite(n)
 // ({state, version}) or a bare state object. Returns the state object or null.
 export function unwrapSave(parsed) {
   if (!isObj(parsed)) return null
-  if (isObj(parsed.data) && (parsed._signature === SAVE_SIGNATURE || parsed.exportedAt)) return parsed.data
+  if (isObj(parsed.data) && (SIGNATURES.includes(parsed._signature) || parsed.exportedAt)) return parsed.data
   if (isObj(parsed.state) && 'version' in parsed) return parsed.state
   return parsed
 }
@@ -51,7 +104,7 @@ function cleanSectors(raw, fallback) {
 export function normalizeState(input, defaults) {
   const warnings = []
   const data = {}
-  const src = isObj(input) ? input : {}
+  const src = isObj(input) ? migrateLegacyIds(input) : {}
   Object.keys(defaults).forEach((k) => {
     const def = defaults[k]
     if (!(k in src) || src[k] === undefined) {
@@ -77,8 +130,8 @@ export function normalizeState(input, defaults) {
   const tasks = Array.isArray(src.tasks) ? src.tasks : []
   data.tasks = tasks.filter(validTask).map((t) => {
     // v1 → v2: cases "delegated" to the retired fictional roster keep a name
-    if (t.assignedTo && LEGACY_SIDEKICK_NAMES[t.assignedTo])
-      return { ...t, assignedTo: LEGACY_SIDEKICK_NAMES[t.assignedTo], followUpOn: t.followUpOn || null }
+    if (t.assignedTo && SIDEKICK_IDS[t.assignedTo])
+      return { ...t, assignedTo: SIDEKICK_IDS[t.assignedTo], followUpOn: t.followUpOn || null }
     return t
   })
   const droppedTasks = tasks.length - data.tasks.length
@@ -114,9 +167,9 @@ export function normalizeState(input, defaults) {
   )
   // an in-flight focus session would be punished as "broken" on load
   data.focus = null
-  // v1 → v2: a pending Two-Face coin toss becomes an offer of Harvey's Deal
-  if (src.pendingTwoFace === true && 'harveyDeal' in defaults && !data.harveyDeal)
-    data.harveyDeal = { state: 'offered', offeredOn: defaults.lastSeen, sector: 'mind' }
+  // v1 → v2: a pending the Wager coin toss becomes an offer of the Wager
+  if (src.pendingTwoFace === true && 'wager' in defaults && !data.wager)
+    data.wager = { state: 'offered', offeredOn: defaults.lastSeen, sector: 'mind' }
   return { data, warnings, droppedTasks }
 }
 
@@ -130,7 +183,7 @@ export function readSaveText(text, defaults) {
   }
   const state = unwrapSave(parsed)
   if (!state || (!('sectors' in state) && !('tasks' in state))) {
-    return { ok: false, error: 'This file is not a WAYNE OS save.' }
+    return { ok: false, error: 'This file is not a Vigil save.' }
   }
   const { data, warnings, droppedTasks } = normalizeState(state, defaults)
   const composite = SECTOR_ORDER.reduce((n, k) => n + (data.sectors[k]?.lvl || 0), 0)

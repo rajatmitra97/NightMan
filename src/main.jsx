@@ -1,16 +1,19 @@
+import './boot' // must stay first: moves pre-rebrand saves before the store loads
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App.jsx'
 import './index.css'
+import { KEYS } from './lib/legacyKeys'
+import { SAVE_SIGNATURE } from './lib/saveFile'
 
 /* ═══════════════════════════════════════════════════════════════════
-   FAILSAFE — the Batcomputer never goes fully dark.
+   FAILSAFE — The Archive never goes fully dark.
    If any component throws during render, show the fault (and an escape
    hatch) instead of a blank white page. Also guards against a corrupt
    localStorage save crashing the boot.
    ═══════════════════════════════════════════════════════════════════ */
-const SAVE_KEY = 'wayneOSv3'
-const CRASH_KEY = 'wayneOSv3-crashbackup'
+const SAVE_KEY = KEYS.save
+const CRASH_KEY = KEYS.crash
 
 // Read the raw save without going through the (possibly broken) store.
 function readRawSave() {
@@ -33,13 +36,13 @@ function downloadRawSave() {
   }
   // a readable save is wrapped like a normal export; an unreadable one is saved verbatim
   const text = state
-    ? JSON.stringify({ _signature: 'WAYNE-OS-DKP', exportedAt: new Date().toISOString(), data: state }, null, 2)
+    ? JSON.stringify({ _signature: SAVE_SIGNATURE, exportedAt: new Date().toISOString(), data: state }, null, 2)
     : raw
   const blob = new Blob([text], { type: 'application/json' })
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url
-  a.download = `wayne-os-crash-save-${Date.now()}.json`
+  a.download = `vigil-crash-save-${Date.now()}.json`
   document.body.appendChild(a)
   a.click()
   a.remove()
@@ -67,7 +70,7 @@ class ErrorBoundary extends React.Component {
   }
   componentDidCatch(error, info) {
     // surfaced in the deployed console for diagnostics
-    console.error('WAYNE OS // render fault:', error, info)
+    console.error('VIGIL // render fault:', error, info)
   }
   download = () => {
     if (downloadRawSave()) this.setState({ saved: true })
@@ -102,7 +105,7 @@ class ErrorBoundary extends React.Component {
             textAlign: 'center',
           }}
         >
-          <div style={{ color: '#D62516', letterSpacing: '0.3em', fontSize: 13 }}>⚠ BATCOMPUTER FAULT</div>
+          <div style={{ color: '#D62516', letterSpacing: '0.3em', fontSize: 13 }}>⚠ ARCHIVE FAULT</div>
           <div style={{ fontSize: 20, maxWidth: 640 }}>A subsystem failed to initialise.</div>
           <pre
             style={{

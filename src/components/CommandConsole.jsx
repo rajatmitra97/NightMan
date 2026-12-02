@@ -1,9 +1,9 @@
 /* ═══════════════════════════════════════════════════════════════════
-   BATCOMPUTER COMMAND CONSOLE — the ONE intake for cases.
+   ARCHIVE COMMAND CONSOLE — the ONE intake for cases.
    Cmd/Ctrl+K anywhere (or the DECRYPT button). An omnibar that parses
    intel (#sector  !threat  tomorrow  daily  every mon wed  !prep) into a
    structured case, with toggles to override. "?" opens the field manual.
-   Alfred: standing by for field orders, sir.
+   The Keeper: standing by for field orders.
    ═══════════════════════════════════════════════════════════════════ */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
@@ -138,7 +138,7 @@ export default function CommandConsole() {
             {/* header strip */}
             <div className="flex items-center justify-between border-b border-hud/20 px-5 py-2.5">
               <span className="flex items-center gap-2 font-display text-[12px] font-semibold tracking-[0.3em] text-hud">
-                <Command size={14} /> BATCOMPUTER COMMAND CONSOLE
+                <Command size={14} /> ARCHIVE COMMAND CONSOLE
               </span>
               <button
                 onClick={() => setHelp((v) => !v)}
@@ -169,7 +169,7 @@ export default function CommandConsole() {
                   if (e.key === 'Enter') commit()
                   else if (e.key === '?' && !raw) { e.preventDefault(); setHelp((v) => !v) }
                 }}
-                placeholder="Describe the objective…  e.g.  shadow the docks #body !arkham tomorrow !prep"
+                placeholder="Describe the objective…  e.g.  shadow the docks #body !critical tomorrow !prep"
                 className="w-full bg-transparent font-tech text-[26px] font-medium text-bone outline-none placeholder:text-ash/60"
               />
               {/* parsed token chips */}
