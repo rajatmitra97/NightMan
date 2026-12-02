@@ -92,7 +92,7 @@ export default function DailyBriefing() {
             </div>
 
             <div className="flex items-center justify-between gap-3 border-t border-rule px-6 py-4">
-              <span className="font-display text-[11px] tracking-[0.2em] text-ash">COINS ARE EARNED IN THE FIELD, SIR</span>
+              <span className="font-display text-[11px] tracking-[0.2em] text-ash">MARKS ARE EARNED IN THE FIELD</span>
               <button onClick={accept} className="btn-gold text-[14px]">ACCEPT BRIEFING</button>
             </div>
           </motion.div>
