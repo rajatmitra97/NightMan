@@ -132,6 +132,11 @@ describe('judgePromises', () => {
     expect(judgePromises(notYet, NOW, TODAY).broken).toEqual([])
   })
 
+  it('slacking waits while you are focusing on that task', () => {
+    const st = state([task({ id: 'a' })], { promises: [promise()] }, { focus: { taskId: 'a', endsAt: NOW + MIN } })
+    expect(judgePromises(st, NOW, TODAY).broken).toEqual([])
+  })
+
   it('moreImportant waits for the night to end', () => {
     const p = promise({ kind: 'moreImportant', dueAt: null, madeDay: YDAY })
     const st = state([task({ id: 'a' })], { promises: [p] })

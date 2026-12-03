@@ -2,6 +2,8 @@
    THE RECKONING — end of day. From 23:30 until the night ends, if tasks
    failed tonight and Voss isn't silenced, he asks why. Writing an answer
    files it to the Journal and gives back half of tonight's failure XP.
+   It opens from the same record the refund is paid from (lastFailXp), so
+   every failure that cost XP today is asked about, and only those.
    ═══════════════════════════════════════════════════════════════════ */
 import { useEffect, useMemo, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
@@ -12,15 +14,16 @@ import CoachPortrait from './CoachPortrait'
 
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)]
 
-export function reckoningDue(now, { lastInterrogation, silencedDay, failsToday, today }) {
+export function reckoningDue(now, { lastInterrogation, silencedDay, lastFailXp, today }) {
   const h = now.getHours()
   const past = h > INTERROGATION_HOUR || (h === INTERROGATION_HOUR && now.getMinutes() >= INTERROGATION_MIN) || h < getNightEndsHour()
-  return past && lastInterrogation !== today && silencedDay !== today && failsToday > 0
+  const owed = !!lastFailXp && lastFailXp.date === today && !lastFailXp.refunded
+  return past && lastInterrogation !== today && silencedDay !== today && owed
 }
 
 export default function CoachReckoning() {
   const today = todayKey()
-  const closedTasks = useStore((s) => s.closedTasks)
+  const lastFailXp = useStore((s) => s.lastFailXp)
   const lastInterrogation = useStore((s) => s.lastInterrogation)
   const silencedDay = useStore((s) => s.coach?.silencedDay)
   const brokeToday = useStore((s) => (s.coach?.promises || []).some((p) => p.status === 'broken' && p.madeDay === today))
@@ -30,14 +33,14 @@ export default function CoachReckoning() {
   const [open, setOpen] = useState(false)
   const [text, setText] = useState('')
 
-  const failsToday = useMemo(() => closedTasks.filter((t) => t.failed && t.closedDate === today).length, [closedTasks, today])
+  const failsToday = lastFailXp?.date === today ? lastFailXp.count || 1 : 0
 
   useEffect(() => {
-    const check = () => setOpen(reckoningDue(new Date(), { lastInterrogation, silencedDay, failsToday, today }))
+    const check = () => setOpen(reckoningDue(new Date(), { lastInterrogation, silencedDay, lastFailXp, today }))
     check()
     const t = setInterval(check, 60_000)
     return () => clearInterval(t)
-  }, [lastInterrogation, silencedDay, failsToday, today])
+  }, [lastInterrogation, silencedDay, lastFailXp, today])
 
   const mood = brokeToday ? 'fury' : 'contempt'
   const line = useMemo(() => pick(COACH.reckoning[mood]), [mood, open])

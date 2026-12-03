@@ -104,7 +104,8 @@ export function judgePromises(st, now, today, { nightEnded = false } = {}) {
     if (p.kind === 'starting') {
       if (!st.focus && p.dueAt != null && now >= p.dueAt) broken.push(p)
     } else if (p.kind === 'slacking') {
-      if (p.dueAt != null && now >= p.dueAt) broken.push(p)
+      // a focus session on that very task is the promise being kept: wait
+      if (p.dueAt != null && now >= p.dueAt && st.focus?.taskId !== p.taskId) broken.push(p)
     } else if (p.kind === 'moreImportant') {
       if (nightEnded && p.madeDay < today) broken.push(p)
     }

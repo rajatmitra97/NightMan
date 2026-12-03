@@ -197,6 +197,16 @@ const freshSectors = () =>
 
 // ─── reward / penalty math ───────────────────────────────────────────
 const NOT_FOUND = { ok: false, reason: 'not_found' }
+// Add a failure's XP to today's record (the reckoning asks about it and refunds half).
+export function addFailXp(rec, today, bySector, count) {
+  const same = rec && rec.date === today
+  const merged = { ...(same ? rec.bySector : {}) }
+  Object.entries(bySector).forEach(([k, xp]) => { merged[k] = (merged[k] || 0) + xp })
+  return { date: today, bySector: merged, count: (same ? rec.count || 0 : 0) + count, ...(same && rec.refunded ? { refunded: true } : {}) }
+}
+const voidPromisesFor = (coach, taskId) =>
+  coach ? { ...coach, promises: coach.promises.map((p) => (p.taskId === taskId && p.status === 'open' ? { ...p, status: 'void' } : p)) } : coach
+
 const newMilestone = (m) => ({ id: uid(), done: false, doneDate: null, paid: false, viaTask: false, ...m })
 export const activeGoals = (st) => (st.goals || []).filter((g) => g.status === 'active')
 
@@ -586,8 +596,10 @@ export const useStore = create(
         const signal = st.signal?.taskId === id ? null : st.signal
         const tasks = st.tasks.filter((x) => x.id !== id)
 
+        const coach = voidPromisesFor(st.coach, id)
+
         if (cost.free) {
-          set({ tasks, schedule, signal })
+          set({ tasks, schedule, signal, coach })
           if (cost.reason === 'grace') get().pushToast('VOSS', 'Deleted. Free, this time.', 'gold')
           return cost
         }
@@ -598,6 +610,8 @@ export const useStore = create(
           schedule,
           signal,
           sectors: sector,
+          coach,
+          lastFailXp: addFailXp(st.lastFailXp, todayKey(), { [t.sector]: cost.xp }, 1),
           coins: Math.max(0, st.coins - cost.coins),
           streak: 0,
           failedCount: st.failedCount + 1,
@@ -615,7 +629,7 @@ export const useStore = create(
         else if (cost.reason === 'signal')
           get().pushToast('VOSS', `You lit the Signal and walked away. Ashmoor saw it. −${cost.xp} XP.`, 'blood')
         else
-          get().pushToast('VOSS', `Abandoned. −${cost.xp} XP. Quitter's tax.`, 'blood')
+          get().pushToast('VOSS', `You walked away from it. −${cost.xp} XP.`, 'blood')
         return cost
       },
 
@@ -810,7 +824,7 @@ export const useStore = create(
             // penalty, High/the Ward only — dailies shouldn't be ruinous). Rest
             // nights never penalize.
             const wasDue = dueToday(t.recur, t.days, lastNightWd)
-            const missed = wasDue && t.lastDoneDate !== lastNight && (t.createdDate || '') <= lastNight
+            const missed = wasDue && t.lastDoneDate !== lastNight && t.skippedOn !== lastNight && (t.createdDate || '') <= lastNight
             if (missed && THREAT[t.threat].rank >= 2) {
               drain(t.sector, Math.round(THREAT[t.threat].penalty * 0.5))
               failed += 1
@@ -850,7 +864,7 @@ export const useStore = create(
           failedCount: st.failedCount + failed,
           streak: failed > 0 ? 0 : st.streak,
           lastFearToxin: failed > 0 ? Date.now() : st.lastFearToxin,
-          lastFailXp: failed > 0 ? { date: today, bySector: failXp } : st.lastFailXp,
+          lastFailXp: failed > 0 ? addFailXp(st.lastFailXp, today, failXp, failed) : st.lastFailXp,
           wager: null,
           signal: null,
           notifiedSlots: {}, // fresh chrono log each new night

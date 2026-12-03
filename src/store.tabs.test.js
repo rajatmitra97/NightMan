@@ -60,4 +60,18 @@ describe('deferTask', () => {
     S().rolloverCheck()
     expect(S().tasks.find((x) => x.id === id).recur).toBe('DAILY')
   })
+
+  it('Later on a routine is not charged as a missed routine overnight', () => {
+    const id = add({ recur: 'DAILY', threat: 'HIGH' })
+    useStore.setState((st) => ({
+      sectors: { ...st.sectors, mind: { xp: 30, lvl: 5 } },
+      tasks: st.tasks.map((t) => (t.id === id ? { ...t, createdDate: shiftKey(todayKey(), -3) } : t)),
+    }))
+    // deferred last night (skippedOn = last night), and that night has now ended
+    const lastNight = shiftKey(todayKey(), -1)
+    useStore.setState((st) => ({ lastSeen: lastNight, tasks: st.tasks.map((t) => (t.id === id ? { ...t, skippedOn: lastNight } : t)) }))
+    S().rolloverCheck()
+    expect(S().sectors.mind).toEqual({ xp: 30, lvl: 5 })
+    expect(S().closedTasks.some((c) => c.srcId === id && c.failed)).toBe(false)
+  })
 })

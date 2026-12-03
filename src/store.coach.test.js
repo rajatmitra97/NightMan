@@ -167,6 +167,34 @@ describe('coachAnswer', () => {
   })
 })
 
+describe('review fixes', () => {
+  it('deleting a task voids its promises (no 30 XP for a task that is gone)', () => {
+    useStore.setState({ tasks: [task()], coachCheckin: { trigger: 'idle', taskId: 'a', fury: null, at: NOW } })
+    S().coachAnswer('slacking', { dueAt: NOW + 30 * MIN })
+    S().deleteTask('a')
+    const afterDelete = mind().xp
+    S().coachTick(NOW + 31 * MIN)
+    expect(S().coach.promises[0].status).toBe('void')
+    expect(mind().xp).toBe(afterDelete)
+    expect(S().coach.fury).toBeNull()
+  })
+
+  it('an abandoned task counts toward the reckoning and its refund', () => {
+    useStore.setState({ tasks: [task({ createdAt: 1, committedAt: 1 })] })
+    S().deleteTask('a') // past the grace window → a paid abandon
+    expect(S().lastFailXp).toMatchObject({ date: todayKey(), count: 1, bySector: { mind: THREAT.MEDIUM.penalty } })
+    const after = mind().xp
+    S().submitInterrogation('why', 1)
+    expect(mind().xp).toBe(after + Math.round(THREAT.MEDIUM.penalty * 0.5))
+  })
+
+  it('the abandon toast judges the act, not the person', () => {
+    useStore.setState({ tasks: [task()] })
+    S().deleteTask('a')
+    S().toasts.forEach((t) => expect(t.text.toLowerCase()).not.toMatch(/quitter|loser|worthless/))
+  })
+})
+
 describe('silence and saves', () => {
   it('silence stops check-ins today but rollover still penalizes', () => {
     useStore.setState({ tasks: [overdueTask({ penalized: false, createdDate: todayKey() })] })
