@@ -21,3 +21,9 @@ shapes, or armoured supercars.
 
 FORMAT: WebP, max ~1600 px wide. Originals live in /art-source/vigil/.
 Until a file exists, the panel shows a labelled gradient instead.
+
+THE COACH (Voss) — coach/{neutral,contempt,fury,nod,quiet}.webp, 512 px square.
+An original AI-generated character (not a real person or known character),
+the one exception to "no people". Same face in every mood; nod and contempt
+for good and bad news, fury for broken promises, quiet for "I'm not okay".
+Originals in /art-source/vigil/coach/.
