@@ -33,9 +33,8 @@ export default function LongWatchHeatmap() {
 
   return (
     <Panel
-      label="XVII · The Long Watch"
-      title="The Long Watch"
-      right={`${activeDays} ACTIVE · ${criticalNights} CRITICAL`}
+      title="Your year"
+      right={`${activeDays} active days`}
       className="col-span-12"
       accent="#D62516"
     >
@@ -61,23 +60,23 @@ export default function LongWatchHeatmap() {
       </div>
 
       <div className="mt-3 flex items-center justify-between">
-        <div className="font-mono text-[11px] text-ash">
+        <div className="text-[11px] text-ash">
           {hover ? (
             <span>
-              <span className="text-bone">{hover.date}</span> — {hover.points} XP · {hover.count} cases
-              {hover.critical > 0 && <span className="text-blood"> · CRITICAL NIGHT</span>}
+              <span className="text-bone">{hover.date}</span> — {hover.points} XP · {hover.count} tasks
+              {hover.critical > 0 && <span className="text-blood"> · critical task done</span>}
             </span>
           ) : (
             'A year of nights. Each square is one.'
           )}
         </div>
         <div className="flex items-center gap-1.5">
-          <span className="font-display text-[9px] tracking-[0.2em] text-ash">LESS</span>
+          <span className="font-display text-[9px] text-ash">LESS</span>
           {HEATMAP_LEVELS.map((l) => (
             <span key={l.min} className="h-[10px] w-[10px] rounded-[2px]" style={{ background: l.color }} />
           ))}
           <span className="h-[10px] w-[10px] rounded-[2px]" style={{ background: HEATMAP_CRITICAL, boxShadow: `0 0 5px ${HEATMAP_CRITICAL}` }} />
-          <span className="font-display text-[9px] tracking-[0.2em] text-ash">MORE</span>
+          <span className="font-display text-[9px] text-ash">MORE</span>
         </div>
       </div>
 

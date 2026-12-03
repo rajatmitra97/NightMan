@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { useStore } from '../store'
-import { SECTORS, SECTOR_ORDER, UPGRADES, LEVELS_PER_SECTOR, xpForLevel, MODES } from '../constants'
+import { SECTORS, SECTOR_ORDER, UPGRADES, LEVELS_PER_SECTOR, xpForLevel } from '../constants'
 import Panel from './Panel'
 
 function SectorCard({ k, active, onClick }) {
@@ -29,13 +29,13 @@ function SectorCard({ k, active, onClick }) {
         <span className="font-display text-[24px] leading-none" style={{ color: meta.accent }}>
           {meta.sigil}
         </span>
-        <span className="font-display text-[10px] tracking-[0.28em] text-ash">{meta.house}</span>
+        <span className="font-display text-[10px] text-ash">{meta.house}</span>
       </div>
-      <div className="font-display text-[16px] font-semibold uppercase tracking-[0.04em] text-bone">{meta.name}</div>
+      <div className="font-display text-[16px] font-semibold text-bone">{meta.name}</div>
       <div className="flex items-end justify-between">
         <span className="font-display text-[30px] font-bold leading-none tabular-nums" style={{ color: meta.accent }}>
           {s.lvl}
-          <span className="ml-1 text-[11px] font-normal tracking-[0.15em] text-ash">/ {LEVELS_PER_SECTOR}</span>
+          <span className="ml-1 text-[11px] font-normal text-ash">/ {LEVELS_PER_SECTOR}</span>
         </span>
       </div>
       <div className="h-[3px] w-full overflow-hidden bg-rule">
@@ -47,7 +47,7 @@ function SectorCard({ k, active, onClick }) {
           transition={{ duration: 0.4 }}
         />
       </div>
-      <div className="truncate font-serif text-[11.5px] italic text-bone-dim">▸ {next}</div>
+      <div className="truncate text-[11.5px] text-bone-dim">▸ {next}</div>
     </motion.button>
   )
 }
@@ -55,8 +55,7 @@ function SectorCard({ k, active, onClick }) {
 export default function Sectors() {
   const selected = useStore((s) => s.selectedSector)
   const select = useStore((s) => s.selectSector)
-  const mode = useStore((s) => s.mode)
-  const visible = MODES[mode].sectors
+  const visible = SECTOR_ORDER // every life area, always
   // keep the inspected sector valid for the active identity
   const activeKey = visible.includes(selected) ? selected : visible[0]
   const sector = useStore((s) => s.sectors[activeKey])
@@ -66,16 +65,8 @@ export default function Sectors() {
   return (
     <>
       <Panel
-        label="IV · The Pillars"
-        title={
-          <>
-            The <em className="not-italic font-light text-bone-dim">Pillars</em>
-            <span className="ml-2 font-display text-[11px] tracking-[0.2em]" style={{ color: MODES[mode].accent }}>
-              / {mode === 'day' ? 'PUBLIC LIFE' : 'THE CRUSADE'}
-            </span>
-          </>
-        }
-        right="click to inspect"
+        title="Life areas"
+        right="tap one for details"
         className="col-span-12 lg:col-span-8"
       >
         <motion.div layout className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
@@ -88,7 +79,7 @@ export default function Sectors() {
       </Panel>
 
       <Panel
-        label="V · Codex"
+        label="Level ladder"
         title={<span className="text-[18px]" style={{ color: meta.accent }}>{meta.name}</span>}
         right={`${sector.lvl} / ${LEVELS_PER_SECTOR}`}
         className="col-span-12 lg:col-span-4"
@@ -106,12 +97,12 @@ export default function Sectors() {
                 }`}
                 style={current ? { borderLeftColor: meta.accent, background: `${meta.accent}11` } : undefined}
               >
-                <span className="font-display text-[11px] tracking-[0.1em] text-ash">
+                <span className="font-display text-[11px] text-ash">
                   {String(i + 1).padStart(2, '0')}
                 </span>
                 <span
-                  className={`font-serif italic ${
-                    unlocked ? 'not-italic text-bone' : current ? '' : 'text-bone-dim'
+                  className={` ${
+                    unlocked ? ' text-bone' : current ? '' : 'text-bone-dim'
                   }`}
                   style={current ? { color: meta.accent } : undefined}
                 >

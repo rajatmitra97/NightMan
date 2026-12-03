@@ -34,6 +34,11 @@ describe('retireFeatures', () => {
     expect(out.boss).toEqual(s.boss)
     expect(out.coins).toBe(42)
   })
+  it('fixes the retired Day Self theme to mask', () => {
+    expect(retireFeatures({ ...base(), mode: 'day' }).mode).toBe('mask')
+    expect(retireFeatures({ ...base(), mode: 'mask' }).mode).toBe('mask')
+  })
+
   it('does not mutate its input', () => {
     const s = base()
     retireFeatures(s)

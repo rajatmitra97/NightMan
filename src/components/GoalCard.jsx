@@ -96,11 +96,11 @@ export default function GoalCard({ goal, compact = false }) {
     >
       {/* header */}
       <div className="flex flex-wrap items-center gap-2">
-        <h3 className={`font-display font-semibold uppercase tracking-[0.04em] text-bone ${compact ? 'min-w-0 truncate text-[15px]' : 'text-[18px]'}`}>{goal.title}</h3>
-        <span className="border border-rule px-1.5 py-0.5 font-display text-[11px] uppercase tracking-[0.2em] text-ash">
+        <h3 className={`font-display font-semibold text-bone ${compact ? 'min-w-0 truncate text-[15px]' : 'text-[18px]'}`}>{goal.title}</h3>
+        <span className="border border-rule px-1.5 py-0.5 font-display text-[11px] text-ash">
           {isFinish ? 'Finish line' : 'Ongoing'}
         </span>
-        <span className="font-display text-[11px] uppercase tracking-[0.2em]" style={{ color: accent }}>
+        <span className="font-display text-[11px]" style={{ color: accent }}>
           {SECTORS[goal.sector]?.name}
         </span>
       </div>
@@ -122,9 +122,9 @@ export default function GoalCard({ goal, compact = false }) {
                 <div className="h-2 flex-1 bg-rule">
                   <div className="h-full" style={{ width: `${Math.round((fin.fraction || 0) * 100)}%`, background: accent }} />
                 </div>
-                <span className="font-mono text-[12px] text-bone">{fin.done}/{fin.total}</span>
+                <span className="text-[12px] text-bone">{fin.done}/{fin.total}</span>
                 {PILL[fin.state] && (
-                  <span className={`border px-1.5 py-0.5 font-display text-[11px] uppercase tracking-[0.2em] ${PILL[fin.state].cls}`}>
+                  <span className={`border px-1.5 py-0.5 font-display text-[11px] ${PILL[fin.state].cls}`}>
                     {PILL[fin.state].text}
                   </span>
                 )}
@@ -147,8 +147,8 @@ export default function GoalCard({ goal, compact = false }) {
               />
             ))}
           </div>
-          <span className="font-mono text-[12px] text-bone">{ong.thisWeek}/{ong.target} this week</span>
-          <span className="font-mono text-[12px] text-ash">
+          <span className="text-[12px] text-bone">{ong.thisWeek}/{ong.target} this week</span>
+          <span className="text-[12px] text-ash">
             {ong.consistency.of === 0 ? 'first week' : `${ong.consistency.met} of ${ong.consistency.of} weeks`}
           </span>
         </div>
@@ -157,17 +157,17 @@ export default function GoalCard({ goal, compact = false }) {
       {/* next action */}
       {isActive && (
         <div className={`border-t border-rule ${compact ? 'mt-2 pt-2' : 'mt-3 pt-3'}`}>
-          <div className="mb-1.5 font-display text-[11px] uppercase tracking-[0.25em] text-ash">Next action</div>
+          <div className="mb-1.5 font-display text-[11px] text-ash">Next action</div>
           {next.kind === 'task' && (
             <div className="flex flex-wrap items-center gap-2">
-              <span className="font-mono text-[13px] text-bone">{next.task.title}</span>
+              <span className="text-[13px] text-bone">{next.task.title}</span>
               <button type="button" className={smallBtn} onClick={() => startFocus(next.task.id)}>Focus</button>
               <button type="button" className={smallBtn} onClick={() => assignToTodayNextSlot(next.task.id)}>Schedule</button>
             </div>
           )}
           {next.kind === 'milestone' && (
             <div className="flex flex-wrap items-center gap-2">
-              <span className="font-mono text-[13px] text-bone">{next.milestone.title}</span>
+              <span className="text-[13px] text-bone">{next.milestone.title}</span>
               <button type="button" className={smallBtn} onClick={() => milestoneToTask(goal.id, next.milestone.id)}>
                 Make it a task
               </button>
@@ -192,23 +192,23 @@ export default function GoalCard({ goal, compact = false }) {
         <div className="mt-4 space-y-4 border-t border-rule pt-3">
           {goal.outcome && (
             <div>
-              <div className="font-display text-[11px] uppercase tracking-[0.25em] text-ash">Outcome</div>
-              <p className="font-mono text-[13px] text-bone">{goal.outcome}</p>
+              <div className="font-display text-[11px] text-ash">Outcome</div>
+              <p className="text-[13px] text-bone">{goal.outcome}</p>
             </div>
           )}
           {goal.obstacle?.text && (
             <div>
-              <div className="font-display text-[11px] uppercase tracking-[0.25em] text-ash">Obstacle</div>
-              <p className="font-mono text-[13px] text-bone">{goal.obstacle.text}</p>
+              <div className="font-display text-[11px] text-ash">Obstacle</div>
+              <p className="text-[13px] text-bone">{goal.obstacle.text}</p>
             </div>
           )}
 
           {isOpen && (
             <div>
-              <div className="mb-1 font-display text-[11px] uppercase tracking-[0.25em] text-ash">If-then plans</div>
+              <div className="mb-1 font-display text-[11px] text-ash">If-then plans</div>
               <ul className="space-y-1">
                 {(goal.plans || []).map((p) => (
-                  <li key={p.id} className="flex items-start gap-2 font-mono text-[13px] text-bone">
+                  <li key={p.id} className="flex items-start gap-2 text-[13px] text-bone">
                     <span className="flex-1">{p.if} → {p.then}</span>
                     <button type="button" aria-label="Remove plan" className="text-ash hover:text-hud" onClick={() => removePlan(goal.id, p.id)}>×</button>
                   </li>
@@ -224,10 +224,10 @@ export default function GoalCard({ goal, compact = false }) {
 
           {(isFinish || (goal.milestones || []).length > 0) && (
             <div>
-              <div className="mb-1 font-display text-[11px] uppercase tracking-[0.25em] text-ash">Milestones</div>
+              <div className="mb-1 font-display text-[11px] text-ash">Milestones</div>
               <ul className="space-y-1">
                 {(goal.milestones || []).map((m) => (
-                  <li key={m.id} className="flex items-center gap-2 font-mono text-[13px] text-bone">
+                  <li key={m.id} className="flex items-center gap-2 text-[13px] text-bone">
                     <input
                       type="checkbox"
                       checked={!!m.done}
@@ -279,7 +279,7 @@ export default function GoalCard({ goal, compact = false }) {
                   <button type="submit" className={smallBtn}>Confirm drop</button>
                 </form>
               )}
-              {note && <p className="mt-2 font-mono text-[12px] text-hud">{note}</p>}
+              {note && <p className="mt-2 text-[12px] text-hud">{note}</p>}
             </div>
           )}
         </div>

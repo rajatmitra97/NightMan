@@ -605,8 +605,9 @@ export const RESEARCH_PROJECTS = [
 
 // ── Journal (Directive 6) ──────────────────────────────────────
 export const JOURNAL_KINDS = {
-  thought: { label: 'INTERCEPT', color: '#9c5248' },
-  interrogation: { label: 'DEBRIEF', color: '#D62516' },
+  thought: { label: 'Note', color: '#a88c87' },
+  interrogation: { label: 'End of day', color: '#d62516' },
+  coach: { label: 'To Voss', color: '#e0412f' },
 }
 
 // ── the Debrief (Directive 10) ──────────────────────────────

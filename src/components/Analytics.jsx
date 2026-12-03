@@ -21,33 +21,33 @@ function verdict(series) {
   if (last7 === 0)
     return {
       tone: 'blood',
-      text: 'Total silence on the monitors, friend. Ashmoor has been left to the wolves this week.',
+      text: 'Nothing done this week. Not one task. Start today.',
     }
   if (last7 < prev7 * 0.6)
     return {
       tone: 'blood',
-      text: 'Your discipline has faltered this week. The numbers are falling. Ashmoor is suffering for it.',
+      text: 'Your numbers are falling this week. You are slipping.',
     }
   if (last7 > prev7 * 1.25 || activeDays >= 6)
     return {
       tone: 'gold',
-      text: 'Unstoppable momentum detected. The city sleeps a little safer tonight.',
+      text: 'Strong week. Keep the pace. Do not get comfortable.',
     }
   return {
     tone: 'bone',
-    text: 'Holding the line. Steady is survivable — but legends are not built on steady alone.',
+    text: 'Steady. Steady is not enough. Push.',
   }
 }
 
-const TONE_COLOR = { gold: '#D73423', blood: '#D62516', bone: '#a8a395' }
+const TONE_COLOR = { gold: '#e0412f', blood: '#d62516', bone: '#d9c6c2' }
 
 function CustomTooltip({ active, payload, label }) {
   if (!active || !payload?.length) return null
   return (
     <div className="glass border-gold/50 px-3 py-2">
-      <div className="font-display text-[10px] tracking-[0.2em] text-ash">{label}</div>
-      <div className="font-mono text-[13px] text-gold">{payload[0].value} XP</div>
-      <div className="font-mono text-[11px] text-ash">{payload[0].payload.count} missions</div>
+      <div className="font-display text-[10px] text-ash">{label}</div>
+      <div className="text-[13px] text-gold">{payload[0].value} XP</div>
+      <div className="text-[11px] text-ash">{payload[0].payload.count} tasks</div>
     </div>
   )
 }
@@ -61,19 +61,17 @@ export default function Analytics() {
 
   return (
     <Panel
-      label="XII · Archive"
-      title={<>Historical <em className="not-italic font-light text-bone-dim">Telemetry</em></>}
-      instruction="ANALYSIS: 30-NIGHT DISCIPLINE TREND"
-      right={`${total30} XP · 30 NIGHTS`}
+      title="Last 30 days"
+      right={`${total30} XP`}
       className="col-span-12"
     >
       <div
-        className="mb-3 border-l-2 px-4 py-2.5 font-serif text-[15.5px] italic leading-snug"
-        style={{ borderColor: TONE_COLOR[v.tone], color: v.tone === 'bone' ? '#e6e0d0' : TONE_COLOR[v.tone] }}
+        className="mb-3 border-l-2 px-4 py-2.5 text-[15.5px] leading-snug"
+        style={{ borderColor: TONE_COLOR[v.tone], color: v.tone === 'bone' ? '#f3e7e4' : TONE_COLOR[v.tone] }}
       >
         “{v.text}”
-        <span className="mt-1 block font-display text-[9px] not-italic tracking-[0.3em] text-ash">
-          — KEEPER, READING THE MONITORS
+        <span className="mt-1 block font-display text-[9px] text-ash">
+          — Voss
         </span>
       </div>
 
@@ -114,9 +112,9 @@ export default function Analytics() {
         </ResponsiveContainer>
       </div>
 
-      <div className="mt-2 flex justify-between font-display text-[10px] tracking-[0.2em] text-ash">
-        <span>BEST NIGHT · {best} XP</span>
-        <span>DAILY AVG · {Math.round(total30 / 30)} XP</span>
+      <div className="mt-2 flex justify-between font-display text-[10px] text-ash">
+        <span>Best day · {best} XP</span>
+        <span>Daily average · {Math.round(total30 / 30)} XP</span>
       </div>
 
     </Panel>

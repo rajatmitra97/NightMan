@@ -2,13 +2,15 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Vigil: one calm dark theme. Inter for reading, Chakra Petch for headings
+   and big numbers only. No grain, scanlines or neon (one glow lives on
+   Voss's pop-up). */
 :root {
   color-scheme: dark;
 }
 
-/* Directive 4 — base type scaled up for the tactical HUD */
 html {
-  font-size: 17.5px;
+  font-size: 16px;
 }
 html,
 body,
@@ -18,143 +20,49 @@ body,
 
 body {
   margin: 0;
-  background: #060303; /* crimson-protocol near-black */
-  color: #f2dad6;
-  font-family: 'JetBrains Mono', 'Courier New', monospace;
-  font-weight: 300;
+  background: #0b0707;
+  color: #f3e7e4;
+  font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
 }
 
-/* Film grain — contemporary-art texture, very low opacity */
-body::after {
-  content: '';
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 9999;
-  opacity: 0.05;
-  mix-blend-mode: overlay;
-  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
-}
-
 ::selection {
-  background: #d73423;
-  color: #060303;
+  background: #e0412f;
+  color: #fff;
 }
 ::-webkit-scrollbar {
-  width: 7px;
-  height: 7px;
+  width: 8px;
+  height: 8px;
 }
 ::-webkit-scrollbar-track {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #5a100b;
+  background: #2e1a18;
+  border-radius: 8px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #d62516;
+  background: #a88c87;
 }
 
-/* ─── MASK TOGGLE — duality theming ─────────────────────────────── */
-.app-root {
-  min-height: 100vh;
-  transition: background 0.6s ease, filter 0.6s ease;
-}
-.mode-mask {
-  background:
-    radial-gradient(ellipse at 50% -10%, #2a0807, #060303 62%);
-}
-.mode-mask .glass {
-  border-color: rgba(214, 37, 22, 0.4);
+:focus-visible {
+  outline: 2px solid #e0412f;
+  outline-offset: 2px;
 }
 
-/* ═══ THE BILLIONAIRE'S FACADE — Day Self (light, Apple-frosted luxury) ═══
-   Archive: surfacing the public persona. Dropping tactical overlays. */
-.mode-day {
-  background: linear-gradient(180deg, #fefefe, #f4f1ec 90%);
-  color: #4a4a4f;
-}
-body:has(.mode-day) {
-  background: #fefefe;
-}
-body:has(.mode-day)::after {
-  display: none; /* kill the film grain — reads as dust on the white */
-}
-/* frosted ivory panels — soft shadow, no neon, no scanlines */
-.mode-day .glass {
-  background: rgba(249, 246, 242, 0.78) !important;
-  border: 1px solid #e2e2e4 !important;
-  background-image: none !important;
-  box-shadow:
-    0 12px 44px -18px rgba(30, 30, 40, 0.28),
-    0 2px 10px -5px rgba(30, 30, 40, 0.12) !important;
-  -webkit-backdrop-filter: blur(22px);
-  backdrop-filter: blur(22px);
-}
-.mode-day .hud-corners::before,
-.mode-day .hud-corners::after {
-  display: none !important;
-}
-.mode-day .hud-sweep,
-.mode-day .hud-scan,
-.mode-day .heropanel-scanlines,
-.mode-day .dispatch-laser {
-  display: none !important;
-  background-image: none !important;
-}
-/* light-theme token remap (utility-class overrides win on specificity) */
-.mode-day .text-bone { color: #34343a !important; }
-.mode-day .text-bone-dim { color: #6e6e74 !important; }
-.mode-day .text-ash { color: #9a9aa0 !important; }
-.mode-day .text-ash-dim { color: #bcbcc2 !important; }
-.mode-day .text-gold,
-.mode-day .text-hud,
-.mode-day .text-acid { color: #7e7e86 !important; } /* monochrome silver accents */
-.mode-day h2 { color: #2e2e34 !important; }
-.mode-day .panel-label {
-  color: #9a9aa0 !important;
-  background: #f9f6f2 !important;
-  text-shadow: none !important;
-}
-.mode-day .bg-void,
-.mode-day .bg-void-soft,
-.mode-day .bg-void-card,
-.mode-day .bg-void-raised { background-color: #f9f6f2 !important; }
-.mode-day [class*='border-rule'] { border-color: #e2e2e4 !important; }
-.mode-day .border-b,
-.mode-day .border-t { border-color: #e2e2e4 !important; }
-.mode-day .btn-gold {
-  background: #2a2a2e !important;
-  color: #fefefe !important;
-}
-.mode-day .btn-hud {
-  border-color: #d1d1d3 !important;
-  color: #4a4a4f !important;
-}
-.mode-day .field {
-  background: #ffffff !important;
-  border-color: #e2e2e4 !important;
-  color: #34343a !important;
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
-/* ═══ CRITICAL MUTATION PROTOCOL — mutated case rows ═══════════════════════ */
-.mutate-frost {
-  border-color: #7ad7ff !important;
-  background: rgba(122, 215, 255, 0.1) !important;
-  box-shadow: 0 0 20px -3px rgba(122, 215, 255, 0.6), inset 0 0 26px -8px rgba(122, 215, 255, 0.55) !important;
-}
-.mutate-fog {
-  border-color: #39ff14 !important;
-  background: rgba(57, 255, 20, 0.08) !important;
-  box-shadow: 0 0 20px -3px rgba(57, 255, 20, 0.55) !important;
-}
-.mutate-dread {
-  border-color: #c9a73a !important;
-  background: rgba(201, 167, 58, 0.1) !important;
-  box-shadow: 0 0 20px -3px rgba(201, 167, 58, 0.5) !important;
-}
-/* ─── DEEP WATCH — sonar pulse ─────────────────────────────── */
+/* ─── focus session (DeepWatch) ─────────────────────────────────── */
 .sonar {
   position: absolute;
   left: 50%;
@@ -162,169 +70,36 @@ body:has(.mode-day)::after {
   width: 40px;
   height: 40px;
   margin: -20px 0 0 -20px;
-  border: 1px solid rgba(90, 170, 230, 0.7);
+  border: 1px solid rgba(224, 65, 47, 0.5);
   border-radius: 50%;
-  animation: sonar-out 3s ease-out infinite;
+  animation: sonar-out 4s ease-out infinite;
 }
 @keyframes sonar-out {
   0% {
     transform: scale(0.2);
-    opacity: 0.9;
+    opacity: 0.7;
   }
   100% {
-    transform: scale(26);
+    transform: scale(20);
     opacity: 0;
   }
 }
-@keyframes rain-drift {
-  from { background-position: 0 0; }
-  to { background-position: -60px 600px; }
-}
-.dv-rain {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  opacity: 0.18;
-  background-image: repeating-linear-gradient(
-    100deg,
-    transparent 0 9px,
-    rgba(150, 200, 240, 0.5) 9px 10px
-  );
-  animation: rain-drift 0.7s linear infinite;
-}
-
-/* ─── BATPANEL — CRT scanlines ───────────────────────────────────── */
-.heropanel-scanlines {
-  background-image: repeating-linear-gradient(
-    0deg,
-    rgba(0, 0, 0, 0.28) 0px,
-    rgba(0, 0, 0, 0.28) 1px,
-    transparent 1px,
-    transparent 3px
-  );
-  mix-blend-mode: multiply;
-  opacity: 0.55;
-}
-
-/* ─── TACTICAL HUD — corner brackets & chrome ────────────────────── */
-/* Angular bracket frame drawn on the ::before/::after of any .hud-frame */
-.hud-corners::before,
-.hud-corners::after {
-  content: '';
-  position: absolute;
-  width: 16px;
-  height: 16px;
-  pointer-events: none;
-  z-index: 2;
-  border-color: #ff3422; /* hot neon-red */
-  filter: drop-shadow(0 0 4px rgba(255, 52, 34, 0.9));
-}
-.hud-corners::before {
-  top: 6px;
-  left: 6px;
-  border-top: 1px solid;
-  border-left: 1px solid;
-}
-.hud-corners::after {
-  bottom: 6px;
-  right: 6px;
-  border-bottom: 1px solid;
-  border-right: 1px solid;
-}
-/* faint horizontal scanline texture for tech surfaces */
-.hud-scan {
-  background-image: repeating-linear-gradient(
-    0deg,
-    rgba(214, 37, 22, 0.025) 0px,
-    rgba(214, 37, 22, 0.025) 1px,
-    transparent 1px,
-    transparent 4px
-  );
-}
-/* a thin cyan sweep line running down a container */
-.hud-sweep {
-  position: absolute;
-  left: 0;
-  right: 0;
-  height: 14%;
-  background: linear-gradient(to bottom, transparent, rgba(214, 37, 22, 0.12), transparent);
-  pointer-events: none;
-  z-index: 1;
-}
-
-/* ─── GADGET ARMORY — mechanical transformer unfold ──────────────── */
-@keyframes gadget-deploy {
-  0% { transform: scale(0.6) rotate(-8deg); opacity: 0; filter: blur(4px); }
-  55% { transform: scale(1.08) rotate(2deg); opacity: 1; filter: blur(0); }
-  100% { transform: scale(1) rotate(0); opacity: 1; }
-}
-.gadget-deploy {
-  animation: gadget-deploy 0.5s cubic-bezier(0.16, 1, 0.3, 1);
-}
-@keyframes spark-ring {
-  0% { transform: scale(0.2); opacity: 0.9; }
-  100% { transform: scale(2.6); opacity: 0; }
-}
-
-/* ─── WATCH DISPATCH — current-hour laser ─────────────────────────── */
-.dispatch-laser {
-  position: absolute;
-  left: 0;
-  right: 0;
-  height: 26%;
-  background: linear-gradient(to bottom, transparent, rgba(215, 52, 35, 0.32), transparent);
-  pointer-events: none;
-  z-index: 3;
-}
-
-/* ─── DOPAMINE TAKEDOWN — completion stamp ───────────────────────── */
-.case-closed-stamp {
-  font-family: 'Chakra Petch', monospace;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  color: #ff3422;
-  border: 3px solid #ff3422;
-  text-transform: uppercase;
-  box-shadow: 0 0 22px -2px rgba(255, 52, 34, 0.7);
-}
 
 @layer components {
-  /* Glassmorphism panel — onyx surface ringed in glowing neon red */
+  /* the one card surface */
   .glass {
-    @apply relative rounded-md border bg-void-soft/70 backdrop-blur-xl;
-    border-color: rgba(214, 37, 22, 0.45);
-    box-shadow:
-      0 0 0 1px rgba(214, 37, 22, 0.12),
-      0 0 20px -5px rgba(255, 52, 34, 0.45),
-      0 10px 44px -14px rgba(0, 0, 0, 0.95),
-      inset 0 1px 0 rgba(255, 80, 60, 0.05);
-    background-image: linear-gradient(
-        160deg,
-        rgba(214, 37, 22, 0.05),
-        rgba(255, 255, 255, 0) 42%
-      ),
-      repeating-linear-gradient(
-        0deg,
-        rgba(214, 37, 22, 0.02) 0px,
-        rgba(214, 37, 22, 0.02) 1px,
-        transparent 1px,
-        transparent 5px
-      );
+    @apply relative rounded-2xl border border-line bg-card;
   }
   .panel-label {
-    @apply absolute -top-2.5 left-4 bg-void px-2 font-display text-[13px] font-semibold uppercase tracking-[0.28em] text-hud;
-    text-shadow: 0 0 8px rgba(255, 52, 34, 0.7);
-  }
-  .h-serif {
-    @apply font-serif text-bone;
+    @apply mb-1 block text-[13px] font-medium text-muted;
   }
   .btn-gold {
-    @apply font-display font-semibold uppercase tracking-[0.18em] bg-gold text-void px-4 py-2 text-[14px] transition hover:brightness-110 active:brightness-95;
+    @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-accent px-4 text-[15px] font-semibold text-white transition-colors duration-150 hover:bg-accent-hover disabled:opacity-40;
   }
   .btn-hud {
-    @apply font-display font-semibold uppercase tracking-[0.18em] border border-hud/50 text-hud px-4 py-2 text-[13px] transition hover:bg-hud/10 active:scale-95;
+    @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-line bg-card-raised px-4 text-[15px] font-medium text-fg transition-colors duration-150 hover:border-muted;
   }
   .field {
-    @apply bg-void/80 border border-rule text-bone font-mono text-[13px] px-3 py-2 outline-none transition focus:border-hud placeholder:text-ash;
+    @apply min-h-[44px] rounded-xl border border-line bg-bg px-3 py-2 text-[15px] text-fg outline-none transition-colors placeholder:text-muted focus:border-accent;
   }
 }
