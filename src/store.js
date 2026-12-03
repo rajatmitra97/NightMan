@@ -1534,14 +1534,7 @@ export function build365Series(log) {
   return out
 }
 
-// Threat-aware sort: the Ward first, then by creation recency.
-export function sortByThreat(tasks) {
-  return [...tasks].sort((a, b) => {
-    const d = THREAT[b.threat].rank - THREAT[a.threat].rank
-    if (d !== 0) return d
-    return b.createdAt - a.createdAt
-  })
-}
+export { sortByThreat } from './lib/tasks'
 
 // HeroPanel image tiers (1–5) derived from sector mastery.
 // Empire = Wealth+Allies · Machine = Project · Body = Body+Mind.

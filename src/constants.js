@@ -752,3 +752,15 @@ export const EMBLEMS = ['lantern', 'keystone', 'compass', 'owl', 'crescent', 'fe
 export const ACCENTS = ['#D73423', '#3fb8c9', '#d9a441', '#8bc34a', '#b388ff']
 export const IDENTITY_NAME_MIN = 2
 export const IDENTITY_NAME_MAX = 24
+
+/* ═══════════════════════════════════════════════════════════════════
+   THE COACH (Voss) — when he checks in, and what a broken promise costs.
+   ═══════════════════════════════════════════════════════════════════ */
+export const COACH_MAX_PER_DAY = 3 // unprompted check-ins per local day
+export const COACH_GAP_MS = 90 * 60_000 // at least 90 minutes apart
+export const COACH_START_HOUR = 8 // quiet before 08:00…
+export const COACH_END_HOUR = 23 // …and from 23:00
+export const COACH_IDLE_MS = 4 * 3_600_000 // no completion for 4 hours
+export const PROMISE_BROKEN_XP = 30 // charged once per broken promise
+export const PROVE_IT_ODDS = 0.25 // "Already done" → "Prove it."
+export const PROMISE_GRACE_MS = 5 * 60_000 // "starting now" grace after the focus session
