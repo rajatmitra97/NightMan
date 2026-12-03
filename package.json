@@ -3,6 +3,7 @@
   "private": true,
   "version": "4.0.0",
   "description": "Vigil: become who you're training to be. A goal and discipline system.",
+  "homepage": "https://rajatmitra97.github.io/NightMan/",
   "type": "module",
   "scripts": {
     "dev": "vite",
