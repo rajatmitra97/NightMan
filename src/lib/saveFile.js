@@ -4,7 +4,7 @@
    against the defaults, and summarised so the user can confirm before
    anything is replaced. Pure functions, no store access.
    ═══════════════════════════════════════════════════════════════════ */
-import { SECTORS, SECTOR_ORDER, THREAT, LEVELS_PER_SECTOR, GOAL_KINDS, BOSSES } from '../constants'
+import { SECTORS, SECTOR_ORDER, THREAT, LEVELS_PER_SECTOR, GOAL_KINDS, BOSSES, normalizeTab } from '../constants'
 
 import { migrateBoard } from './goals'
 import { retireFeatures } from './retire'
@@ -31,7 +31,7 @@ export function migrateLegacyIds(input) {
     }
   })
   out.mode = remap(ID_MAPS.mode, out.mode)
-  out.activeTab = remap(ID_MAPS.tab, out.activeTab)
+  out.activeTab = normalizeTab(remap(ID_MAPS.tab, out.activeTab))
   if (isObj(out.rogueStats)) out.rogueStats = renameKeys(ID_MAPS.rogue, out.rogueStats)
   const fixTask = (t) => {
     if (!isObj(t)) return t

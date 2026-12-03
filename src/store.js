@@ -68,6 +68,7 @@ import {
   GOAL_LINK_XP_MULT,
   MILESTONE_BONUS_XP,
   WEEK_MET_BONUS_XP,
+  normalizeTab,
   PROMISE_BROKEN_XP,
   PROVE_IT_ODDS,
   PROMISE_GRACE_MS,
@@ -334,7 +335,7 @@ export const initialData = () => ({
   schedule: {}, // slotKey "wd:mins" → taskId (repeats weekly)
   notifiedSlots: {}, // "YYYY-MM-DD:wd:mins" → true (chrono de-dupe, reset nightly)
   // V7 Ashmoor Paradigm
-  activeTab: 'mission',
+  activeTab: 'today',
   lastLoginDate: null,
   boss: null,
   bossBuffs: 0,
@@ -999,7 +1000,16 @@ export const useStore = create(
       },
 
       /* ════════════ V7 · NAVIGATION & CONTEXT PANEL ═════════════ */
-      setTab: (tab) => set({ activeTab: tab }),
+      setTab: (tab) => set({ activeTab: normalizeTab(tab) }),
+      // "Later": a one-off moves to tomorrow (and may be charged again if missed
+      // there); a routine keeps its recurrence and only leaves tonight's list.
+      deferTask: (id) => set((st) => ({
+        tasks: st.tasks.map((t) => {
+          if (t.id !== id) return t
+          if (t.recur !== RECUR.NONE) return { ...t, skippedOn: todayKey() }
+          return { ...t, scheduledFor: shiftKey(todayKey(), 1), penalized: false }
+        }),
+      })),
       openContext: (taskId) => set({ contextTaskId: taskId }),
       closeContext: () => set({ contextTaskId: null }),
 

@@ -5,7 +5,6 @@ import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Eye } from 'lucide-react'
 import { useStore } from '../store'
-import { startAmbience, stopAmbience } from '../lib/ambientAudio'
 
 const fmt = (ms) => {
   const s = Math.max(0, Math.ceil(ms / 1000))
@@ -26,12 +25,10 @@ export default function DeepWatch() {
 
   const active = !!focus
 
-  // ambience lifecycle
+  // a fresh session
   useEffect(() => {
     if (!active) return
     endedRef.current = false
-    startAmbience()
-    return () => stopAmbience()
   }, [active])
 
   // countdown + completion

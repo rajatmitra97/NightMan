@@ -12,7 +12,6 @@ import {
 } from 'recharts'
 import { useStore, build30DaySeries } from '../store'
 import Panel from './Panel'
-import WardWing from './WardWing'
 
 function verdict(series) {
   const last7 = series.slice(-7).reduce((s, d) => s + d.points, 0)
@@ -120,7 +119,6 @@ export default function Analytics() {
         <span>DAILY AVG · {Math.round(total30 / 30)} XP</span>
       </div>
 
-      <WardWing />
     </Panel>
   )
 }

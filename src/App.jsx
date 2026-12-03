@@ -1,149 +1,40 @@
-import { useEffect, useRef, useState } from 'react'
-import { AnimatePresence, motion } from 'framer-motion'
+import { useEffect } from 'react'
 import { useStore } from './store'
-import { TABS } from './constants'
-import IntroSequence from './components/IntroSequence'
-import TopBar from './components/TopBar'
-import HeroPanel from './components/HeroPanel'
-import Sectors from './components/Sectors'
-import CaseFile from './components/CaseFile'
-import GoalsStrip from './components/GoalsStrip'
-import Beacon from './components/Beacon'
-import ShadowPanel from './components/ShadowPanel'
-import Analytics from './components/Analytics'
-import Metrics from './components/Metrics'
-import BackupPanel from './components/BackupPanel'
-import DeepWatch from './components/DeepWatch'
-import Armory from './components/Armory'
-import CommandConsole from './components/CommandConsole'
-import Wiretap from './components/Wiretap'
-import LongWatchHeatmap from './components/LongWatchHeatmap'
-import DispatchGrid from './components/DispatchGrid'
-import Sidebar from './components/Sidebar'
-import ContextPanel from './components/ContextPanel'
-import RogueBossFight from './components/RogueBossFight'
-import UtilityBelt from './components/UtilityBelt'
+import { normalizeTab } from './constants'
+import TopNav from './components/shell/TopNav'
+import BottomNav from './components/shell/BottomNav'
+import TodayTab from './components/today/TodayTab'
 import GoalsTab from './components/GoalsTab'
-import Journal from './components/Journal'
-import Workshop from './components/Workshop'
-import WagerPanel from './components/WagerPanel'
+import YouTab from './components/you/YouTab'
+import DeepWatch from './components/DeepWatch'
 import GoalWizard from './components/GoalWizard'
-import IdentityModal, { AlterEgoCard } from './components/IdentityModal'
+import IdentityModal from './components/IdentityModal'
 import CoachSheet from './components/coach/CoachSheet'
 import CoachToaster from './components/coach/CoachToaster'
 import CoachReckoning from './components/coach/CoachReckoning'
-import { startSoundscape, stopSoundscape } from './lib/ambientAudio'
 
 export default function App() {
-  const rolloverCheck = useStore((s) => s.rolloverCheck)
-  const checkChrono = useStore((s) => s.checkChrono)
-  const mutateOverdueTasks = useStore((s) => s.mutateOverdueTasks)
-  const ensureBoss = useStore((s) => s.ensureBoss)
-  const storedTab = useStore((s) => s.activeTab)
-  // a tab that no longer exists (e.g. the retired Cell) falls back to Mission Control
-  const mappedTab = storedTab === 'board' ? 'goals' : storedTab
-  const activeTab = TABS.some((t) => t.id === mappedTab) ? mappedTab : 'mission'
-  const beltActive = useStore((s) => s.beltActive)
-  const mode = useStore((s) => s.mode)
-  const muted = useStore((s) => s.muted)
-  const toggleMode = useStore((s) => s.toggleMode)
-  const lastFearToxin = useStore((s) => s.lastFearToxin)
+  const activeTab = normalizeTab(useStore((s) => s.activeTab))
 
-  const [toxin, setToxin] = useState(false)
-  const [glitch, setGlitch] = useState(false) // mask-swap screen glitch
-  // Cortical Sync intro: `introDone` unmounts the overlay; `revealed` portals
-  // the dashboard up from the darkness in lockstep with the dive.
-  const [introDone, setIntroDone] = useState(false)
-  const [revealed, setRevealed] = useState(false)
-  const fearRef = useRef(lastFearToxin)
-
-  // Resolve any focus session left dangling by a reload/close.
-  // Survived the clock → reward; interrupted → it counts as breaking focus.
+  // Resolve a focus session left dangling by a reload or close:
+  // survived the clock → reward; interrupted → it counts as breaking focus.
+  // Then turn any leftover brain-dump notes into ordinary tasks.
   useEffect(() => {
-    const { focus, completeFocus, breakFocus } = useStore.getState()
+    const { focus, completeFocus, breakFocus, absorbWiretap } = useStore.getState()
     if (focus) {
       if (Date.now() >= focus.endsAt) completeFocus()
       else breakFocus()
     }
-    // run once on mount
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    absorbWiretap()
   }, [])
 
-  // Failsafe — never leave the OS stranded behind the intro. If the Cortical
-  // Sync hasn't revealed within 6s (animation error, reduced-motion, etc.),
-  // force the portal open.
+  // The day boundary: penalise overdue tasks once, re-arm routines.
   useEffect(() => {
-    const t = setTimeout(() => {
-      setRevealed(true)
-      setIntroDone(true)
-    }, 6000)
-    return () => clearTimeout(t)
+    const roll = () => useStore.getState().rolloverCheck()
+    roll()
+    const t = setInterval(roll, 60_000)
+    return () => clearInterval(t)
   }, [])
-
-  // Midnight rollover — fail overdue cases, re-arm patrol routes, and run the
-  // the Ward Mutation Protocol on anything left to rot past 24h.
-  useEffect(() => {
-    rolloverCheck()
-    mutateOverdueTasks()
-    const t = setInterval(() => {
-      rolloverCheck()
-      mutateOverdueTasks()
-    }, 60_000)
-    return () => clearInterval(t)
-  }, [rolloverCheck, mutateOverdueTasks])
-
-  // Chrono-Notifications — poll the Dispatch Grid for opening patrol slots.
-  useEffect(() => {
-    checkChrono()
-    const t = setInterval(checkChrono, 20_000)
-    return () => clearInterval(t)
-  }, [checkChrono])
-
-  // Weekly Rogue boss — ensure one is live for the current week.
-  useEffect(() => {
-    ensureBoss()
-    const t = setInterval(ensureBoss, 60_000)
-    return () => clearInterval(t)
-  }, [ensureBoss])
-
-  // Directive 3 — Mask Hotkey: Ctrl/Cmd+Shift+B swaps identity with a glitch.
-  // Directive 8 — 'T' over a hovered task → schedule it to today's next slot.
-  useEffect(() => {
-    const onKey = (e) => {
-      const typing = ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target?.tagName)
-      if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === 'b') {
-        e.preventDefault()
-        setGlitch(true)
-        setTimeout(() => setGlitch(false), 520)
-        toggleMode()
-      } else if (!typing && !e.metaKey && !e.ctrlKey && e.key.toLowerCase() === 't') {
-        const { hoveredTaskId, assignToTodayNextSlot } = useStore.getState()
-        if (hoveredTaskId) {
-          e.preventDefault()
-          assignToTodayNextSlot(hoveredTaskId)
-        }
-      }
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [toggleMode])
-
-  // Directive 9 — identity-tied ambient soundscape (browsers need a gesture,
-  // so we also (re)resume on the first pointer/key event).
-  useEffect(() => {
-    if (muted) {
-      stopSoundscape()
-      return
-    }
-    startSoundscape(mode)
-    const kick = () => startSoundscape(mode)
-    window.addEventListener('pointerdown', kick)
-    window.addEventListener('keydown', kick)
-    return () => {
-      window.removeEventListener('pointerdown', kick)
-      window.removeEventListener('keydown', kick)
-    }
-  }, [mode, muted])
 
   // Voss: judge promises and maybe check in, every minute and on return to the tab.
   useEffect(() => {
@@ -158,120 +49,22 @@ export default function App() {
     }
   }, [])
 
-  // Fear-toxin screen flash whenever a penalty fires.
-  useEffect(() => {
-    if (lastFearToxin && lastFearToxin !== fearRef.current) {
-      fearRef.current = lastFearToxin
-      setToxin(true)
-      const t = setTimeout(() => setToxin(false), 1200)
-      return () => clearTimeout(t)
-    }
-  }, [lastFearToxin])
-
   return (
-    <>
-      <div className={`app-root mode-${mode} ${toxin ? 'animate-fear-toxin' : ''}`}>
-        {/* THE CORTICAL SYNC — plays over a hidden dashboard, then dissolves */}
-        <AnimatePresence>
-          {!introDone && (
-            <IntroSequence onReveal={() => setRevealed(true)} onComplete={() => setIntroDone(true)} />
-          )}
-        </AnimatePresence>
+    <div className="min-h-screen bg-bg font-sans text-fg">
+      <CoachToaster />
+      <DeepWatch />
+      <GoalWizard />
+      <IdentityModal ready />
+      <CoachReckoning />
+      <CoachSheet />
 
-        <CoachToaster />
-        <CommandConsole />
-        <Wiretap />
-        <DeepWatch />
-        <UtilityBelt />
-        <WagerPanel />
-        <GoalWizard />
-        <IdentityModal ready={introDone} />
-        <CoachReckoning />
-        <CoachSheet />
-
-        {/* Mask-swap glitch flash (Directive 3) */}
-        {glitch && (
-          <motion.div
-            className="pointer-events-none fixed inset-0 z-[9600]"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: [0, 0.7, 0.1, 0.5, 0] }}
-            transition={{ duration: 0.5 }}
-            style={{ background: 'linear-gradient(100deg, rgba(214,37,22,0.3), rgba(86,166,189,0.22))', mixBlendMode: 'screen' }}
-          />
-        )}
-
-        {/* The OS materialises from inside his mind as the dive completes. */}
-        <motion.div
-          initial={{ opacity: 0, scale: 1.12, filter: 'blur(14px)' }}
-          animate={
-            revealed
-              ? { opacity: 1, scale: 1, filter: 'blur(0px)' }
-              : { opacity: 0, scale: 1.12, filter: 'blur(14px)' }
-          }
-          transition={{ duration: 1.3, ease: [0.16, 1, 0.3, 1] }}
-          className={beltActive === 'star' ? 'cursor-crosshair' : ''}
-        >
-          {/* ═══ DIRECTIVE 1 — Sidebar · Main view · Right contextual panel ═══ */}
-          <div className="flex">
-            <Sidebar />
-
-            <div className="min-w-0 flex-1">
-              <TopBar />
-              <main className="mx-auto grid max-w-[1280px] grid-cols-12 gap-4 px-4 pb-28 pt-6 md:px-8">
-                {activeTab === 'mission' && (
-                  <>
-                    {/* the next case is on the first screen: cases first, schedule after */}
-                    <GoalsStrip />
-                    <CaseFile />
-                    <Beacon />
-                    <HeroPanel />
-                    <DispatchGrid />
-                  </>
-                )}
-
-                {activeTab === 'goals' && <GoalsTab />}
-
-                {activeTab === 'lair' && (
-                  <>
-                    <AlterEgoCard />
-                    <Sectors />
-                    <Armory />
-                    <Workshop />
-                    <BackupPanel />
-                    <Metrics />
-                  </>
-                )}
-
-                {activeTab === 'archive' && (
-                  <>
-                    <Analytics />
-                    <Journal />
-                    <LongWatchHeatmap />
-                  </>
-                )}
-
-                {activeTab === 'ward' && (
-                  <>
-                    <RogueBossFight />
-                    <ShadowPanel />
-                  </>
-                )}
-
-              </main>
-
-              <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-rule px-6 py-4 font-display text-[10px] uppercase tracking-[0.3em] text-ash-dim md:px-8">
-                <span>VIGIL</span>
-                <em className="font-serif text-[11px] normal-case italic tracking-normal text-ash">
-                  Become who you're training to be.
-                </em>
-                <span>MMXXVI</span>
-              </footer>
-            </div>
-
-            <ContextPanel />
-          </div>
-        </motion.div>
-      </div>
-    </>
+      <TopNav activeTab={activeTab} />
+      <main className="mx-auto w-full max-w-[720px] px-4 pb-28 pt-5 md:pb-12">
+        {activeTab === 'today' && <TodayTab />}
+        {activeTab === 'goals' && <GoalsTab />}
+        {activeTab === 'you' && <YouTab />}
+      </main>
+      <BottomNav activeTab={activeTab} />
+    </div>
   )
 }
