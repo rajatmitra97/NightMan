@@ -168,6 +168,17 @@ export function normalizeState(input, defaults) {
   )
   // an in-flight focus session would be punished as "broken" on load
   data.focus = null
+  // the Coach: fill missing fields, keep only well-formed promises
+  if (isObj(defaults.coach)) {
+    const c = isObj(data.coach) ? data.coach : {}
+    data.coach = {
+      ...defaults.coach,
+      ...c,
+      promises: (Array.isArray(c.promises) ? c.promises : [])
+        .filter((p) => isObj(p) && typeof p.id === 'string' && typeof p.taskId === 'string')
+        .slice(0, 30),
+    }
+  }
   // v1 → v2: a pending the Wager coin toss becomes an offer of the Wager
   if (src.pendingTwoFace === true && 'wager' in defaults && !data.wager)
     data.wager = { state: 'offered', offeredOn: defaults.lastSeen, sector: 'mind' }

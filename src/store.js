@@ -69,7 +69,11 @@ import {
   GOAL_LINK_XP_MULT,
   MILESTONE_BONUS_XP,
   WEEK_MET_BONUS_XP,
+  PROMISE_BROKEN_XP,
+  PROVE_IT_ODDS,
+  PROMISE_GRACE_MS,
 } from './constants'
+import { pickCheckin, judgePromises } from './lib/coach'
 
 /* ═══════════════════════════════════════════════════════════════════
    TIME — local dates and the night boundary.
@@ -276,6 +280,11 @@ export function abandonCost(st, t, now = Date.now()) {
    PERSISTED DATA — the single list of what a save contains. Used by the
    store's initial state, the hard reset, export and the import validator.
    ═══════════════════════════════════════════════════════════════════ */
+export const freshCoach = () => ({
+  day: null, count: 0, lastAt: 0, silencedDay: null, missDay: null, returnShown: null, promises: [], fury: null,
+})
+const PROMISE_CAP = 30
+
 export const initialData = () => ({
   // identity / time
   firstNight: todayKey(),
@@ -340,6 +349,8 @@ export const initialData = () => ({
   dawn: { scars: [] },
   // the alter ego the user is training to become (rebrand)
   identity: { name: 'The Vigilant', emblem: 'lantern', accent: '#D73423', onboarded: false },
+  // the Coach (Voss): check-in bookkeeping and promises made to him
+  coach: freshCoach(),
 })
 export const PERSISTED_KEYS = Object.keys(initialData())
 export const persistedSlice = (st) =>
@@ -361,6 +372,113 @@ export const useStore = create(
       contextTaskId: null, // right contextual panel target
       beltActive: null, // active Utility Belt gadget (e.g. 'star')
       hoveredTaskId: null, // task under the cursor, for the 'T' hotkey
+      coachCheckin: null, // Voss's open check-in: {trigger, taskId, promiseId?, fury, at, proveIt?}
+
+      /* ───────────────────────── THE COACH ───────────────────────── */
+      // Mark promises broken/kept, charge each broken one once, and remember
+      // the latest broken one so his next check-in opens in fury.
+      settlePromises: ({ broken = [], kept = [] }) => {
+        if (!broken.length && !kept.length) return
+        const st = get()
+        const status = new Map([...kept.map((p) => [p.id, 'kept']), ...broken.map((p) => [p.id, 'broken'])])
+        let sectors = st.sectors
+        let fury = st.coach.fury
+        broken.forEach((p) => {
+          const sectorKey = sectors[p.sector] ? p.sector : (st.tasks.find((t) => t.id === p.taskId)?.sector || 'mind')
+          sectors = applyXp(sectors, sectorKey, -PROMISE_BROKEN_XP).sector
+          fury = { kind: p.kind, title: p.title }
+        })
+        set({
+          sectors,
+          ...(broken.length ? { lastFearToxin: Date.now() } : {}),
+          coach: {
+            ...st.coach,
+            fury,
+            promises: st.coach.promises.map((p) => (status.has(p.id) && p.status === 'open' ? { ...p, status: status.get(p.id) } : p)),
+          },
+        })
+      },
+
+      addPromise: (kind, task, dueAt) => {
+        const now = Date.now()
+        const p = { id: uid(), kind, taskId: task.id, title: task.title, sector: task.sector, madeDay: todayKey(), madeAt: now, dueAt, status: 'open' }
+        set((st) => ({ coach: { ...st.coach, promises: [p, ...st.coach.promises].slice(0, PROMISE_CAP) } }))
+        return p
+      },
+
+      // Every minute (and when the tab comes back): judge promises, then
+      // maybe open a check-in.
+      coachTick: (now = Date.now()) => {
+        const today = todayKey()
+        get().settlePromises(judgePromises(get(), now, today))
+        const st = get()
+        if (st.coachCheckin) return null
+        const pick = pickCheckin(st, now, today)
+        if (!pick) return null
+        const c = st.coach
+        const next = { ...c, fury: null }
+        if (pick.trigger === 'promise') {
+          next.promises = c.promises.map((p) => (p.id === pick.promiseId ? { ...p, checked: true } : p))
+        } else {
+          next.count = (c.day === today ? c.count : 0) + 1
+          next.day = today
+          next.lastAt = now
+          if (pick.trigger === 'return') next.returnShown = today
+        }
+        const checkin = { ...pick, fury: c.fury, at: now }
+        set({ coach: next, coachCheckin: checkin })
+        return checkin
+      },
+
+      closeCheckin: () => set({ coachCheckin: null }),
+
+      // His four answers. Returns { ok, proveIt? }.
+      coachAnswer: (kind, payload = {}) => {
+        const st = get()
+        const ci = st.coachCheckin
+        if (!ci) return { ok: false }
+        const t = st.tasks.find((x) => x.id === ci.taskId)
+        if (!t || t.done) {
+          set({ coachCheckin: null })
+          return { ok: false }
+        }
+        if (kind === 'starting') {
+          get().startFocus(t.id)
+          const f = get().focus
+          get().addPromise('starting', t, (f?.endsAt || Date.now()) + PROMISE_GRACE_MS)
+          set({ coachCheckin: null })
+          return { ok: true }
+        }
+        if (kind === 'done') {
+          get().completeTask(t.id)
+          const proveIt = Math.random() < PROVE_IT_ODDS
+          set({ coachCheckin: proveIt ? { ...ci, proveIt: true } : null })
+          return { ok: true, proveIt }
+        }
+        if (kind === 'slacking') {
+          if (!Number.isFinite(payload.dueAt)) return { ok: false }
+          get().addPromise('slacking', t, payload.dueAt)
+          set({ coachCheckin: null })
+          return { ok: true }
+        }
+        if (kind === 'moreImportant') {
+          const other = payload.taskId ? st.tasks.find((x) => x.id === payload.taskId && !x.done) : null
+          if (other) get().addPromise('moreImportant', other, null)
+          else if (payload.text && payload.text.trim()) get().addJournal(payload.text, 'coach')
+          else return { ok: false }
+          set({ coachCheckin: null })
+          return { ok: true }
+        }
+        return { ok: false }
+      },
+
+      coachProve: (text) => {
+        get().addJournal(text, 'coach')
+        set({ coachCheckin: null })
+      },
+
+      // "I'm not okay today" — silence until tomorrow, no penalty.
+      coachSilence: () => set((st) => ({ coach: { ...st.coach, silencedDay: todayKey() }, coachCheckin: null })),
 
       /* ───────────────────────── TASKS ───────────────────────── */
       addTask: ({
@@ -639,10 +757,12 @@ export const useStore = create(
       // fails un-actioned non-recurring tasks from prior days, and
       // regenerates due patrol routes.
       rolloverCheck: () => {
-        const st = get()
         const today = todayKey()
         // Only ever roll FORWARD (a changed night boundary must not replay a night).
-        if (st.lastSeen && st.lastSeen >= today) return
+        if (get().lastSeen && get().lastSeen >= today) return
+        // Promises to the Coach for the night that ended are judged first.
+        get().settlePromises(judgePromises(get(), Date.now(), today, { nightEnded: true }))
+        const st = get()
 
         const lastNight = shiftKey(today, -1)
         const lastNightWd = keyToDate(lastNight).getDay()
@@ -1405,6 +1525,9 @@ export const useStore = create(
           streak: 0,
           lastFearToxin: Date.now(),
         })
+        // "Starting now" was a promise: abandoning the session breaks it.
+        const broken = get().coach.promises.filter((p) => p.kind === 'starting' && p.status === 'open' && p.taskId === f.taskId)
+        get().settlePromises({ broken })
         get().pushToast('KEEPER', pick(KEEPER.focusBroke), 'chaos')
       },
 
@@ -1457,7 +1580,7 @@ export const useStore = create(
         }
         const { data: clean } = normalizeState(data, initialData())
         nightEndsHour = clean.nightEndsHour ?? NIGHT_ENDS_HOUR
-        set({ ...clean, toasts: [], contextTaskId: null, commandOpen: false, beltActive: null, hoveredTaskId: null })
+        set({ ...clean, toasts: [], contextTaskId: null, commandOpen: false, beltActive: null, hoveredTaskId: null, coachCheckin: null })
         get().pushToast('KEEPER', 'Your records are restored, friend. Welcome back.', 'gold')
         return true
       },
@@ -1465,7 +1588,7 @@ export const useStore = create(
       hardReset: () => {
         nightEndsHour = NIGHT_ENDS_HOUR
         // the WIPE is absolute — even the scars go
-        set({ ...initialData(), toasts: [], contextTaskId: null, commandOpen: false, beltActive: null, hoveredTaskId: null })
+        set({ ...initialData(), toasts: [], contextTaskId: null, commandOpen: false, beltActive: null, hoveredTaskId: null, coachCheckin: null })
       },
 
       // The hour the night ends (local). Rollover only ever moves forward, so
