@@ -17,7 +17,6 @@ import {
   THREAT,
   RECUR,
   xpForLevel,
-  KEEPER,
   FOCUS_BOUNTY_XP,
   FOCUS_BOUNTY_COINS,
   FOCUS_BREAK_XP_PENALTY,
@@ -69,7 +68,13 @@ import {
   GOAL_LINK_XP_MULT,
   MILESTONE_BONUS_XP,
   WEEK_MET_BONUS_XP,
+  normalizeTab,
+  PROMISE_BROKEN_XP,
+  PROVE_IT_ODDS,
+  PROMISE_GRACE_MS,
 } from './constants'
+import { pickCheckin, judgePromises, fillLine } from './lib/coach'
+import { COACH } from './coachLines'
 
 /* ═══════════════════════════════════════════════════════════════════
    TIME — local dates and the night boundary.
@@ -192,6 +197,16 @@ const freshSectors = () =>
 
 // ─── reward / penalty math ───────────────────────────────────────────
 const NOT_FOUND = { ok: false, reason: 'not_found' }
+// Add a failure's XP to today's record (the reckoning asks about it and refunds half).
+export function addFailXp(rec, today, bySector, count) {
+  const same = rec && rec.date === today
+  const merged = { ...(same ? rec.bySector : {}) }
+  Object.entries(bySector).forEach(([k, xp]) => { merged[k] = (merged[k] || 0) + xp })
+  return { date: today, bySector: merged, count: (same ? rec.count || 0 : 0) + count, ...(same && rec.refunded ? { refunded: true } : {}) }
+}
+const voidPromisesFor = (coach, taskId) =>
+  coach ? { ...coach, promises: coach.promises.map((p) => (p.taskId === taskId && p.status === 'open' ? { ...p, status: 'void' } : p)) } : coach
+
 const newMilestone = (m) => ({ id: uid(), done: false, doneDate: null, paid: false, viaTask: false, ...m })
 export const activeGoals = (st) => (st.goals || []).filter((g) => g.status === 'active')
 
@@ -276,11 +291,26 @@ export function abandonCost(st, t, now = Date.now()) {
    PERSISTED DATA — the single list of what a save contains. Used by the
    store's initial state, the hard reset, export and the import validator.
    ═══════════════════════════════════════════════════════════════════ */
+// The values his lines are filled with: the task, hours idle, the promise.
+export function checkinVars(st, checkin, now = Date.now()) {
+  const t = (st.tasks || []).find((x) => x.id === checkin?.taskId)
+  const lastDone = (st.closedTasks || []).reduce((m, x) => (x.done && !x.failed && x.closedAt > m ? x.closedAt : m), 0)
+  const morning = new Date(now)
+  morning.setHours(8, 0, 0, 0)
+  const hours = Math.max(1, Math.floor((now - Math.max(lastDone, morning.getTime())) / 3_600_000))
+  return { task: t?.title, hours, promise: checkin?.fury?.title || t?.title }
+}
+
+export const freshCoach = () => ({
+  day: null, count: 0, lastAt: 0, silencedDay: null, missDay: null, returnShown: null, promises: [], fury: null,
+})
+const PROMISE_CAP = 30
+
 export const initialData = () => ({
   // identity / time
   firstNight: todayKey(),
   lastSeen: todayKey(),
-  version: 5,
+  version: 6,
   nightEndsHour: NIGHT_ENDS_HOUR,
   // progression
   sectors: freshSectors(),
@@ -315,7 +345,7 @@ export const initialData = () => ({
   schedule: {}, // slotKey "wd:mins" → taskId (repeats weekly)
   notifiedSlots: {}, // "YYYY-MM-DD:wd:mins" → true (chrono de-dupe, reset nightly)
   // V7 Ashmoor Paradigm
-  activeTab: 'mission',
+  activeTab: 'today',
   lastLoginDate: null,
   boss: null,
   bossBuffs: 0,
@@ -330,6 +360,7 @@ export const initialData = () => ({
   unlockedResearch: [],
   muted: false,
   lastInterrogation: null,
+  lastFailXp: null, // {date, bySector:{sector:xp}, refunded?} — what the reckoning can refund
   // V9
   slotResolutions: {},
   alertLog: { date: null, count: 0, dropped: 0 }, // unsolicited alerts shown tonight
@@ -339,6 +370,8 @@ export const initialData = () => ({
   dawn: { scars: [] },
   // the alter ego the user is training to become (rebrand)
   identity: { name: 'The Vigilant', emblem: 'lantern', accent: '#D73423', onboarded: false },
+  // the Coach (Voss): check-in bookkeeping and promises made to him
+  coach: freshCoach(),
 })
 export const PERSISTED_KEYS = Object.keys(initialData())
 export const persistedSlice = (st) =>
@@ -360,6 +393,127 @@ export const useStore = create(
       contextTaskId: null, // right contextual panel target
       beltActive: null, // active Utility Belt gadget (e.g. 'star')
       hoveredTaskId: null, // task under the cursor, for the 'T' hotkey
+      coachCheckin: null, // Voss's open check-in: {trigger, taskId, promiseId?, fury, at, proveIt?}
+
+      /* ───────────────────────── THE COACH ───────────────────────── */
+      // Mark promises broken/kept, charge each broken one once, and remember
+      // the latest broken one so his next check-in opens in fury.
+      settlePromises: ({ broken = [], kept = [] }) => {
+        if (!broken.length && !kept.length) return
+        const st = get()
+        const status = new Map([...kept.map((p) => [p.id, 'kept']), ...broken.map((p) => [p.id, 'broken'])])
+        let sectors = st.sectors
+        let fury = st.coach.fury
+        broken.forEach((p) => {
+          const sectorKey = sectors[p.sector] ? p.sector : (st.tasks.find((t) => t.id === p.taskId)?.sector || 'mind')
+          sectors = applyXp(sectors, sectorKey, -PROMISE_BROKEN_XP).sector
+          fury = { kind: p.kind, title: p.title }
+        })
+        set({
+          sectors,
+          ...(broken.length ? { lastFearToxin: Date.now() } : {}),
+          coach: {
+            ...st.coach,
+            fury,
+            promises: st.coach.promises.map((p) => (status.has(p.id) && p.status === 'open' ? { ...p, status: status.get(p.id) } : p)),
+          },
+        })
+      },
+
+      addPromise: (kind, task, dueAt) => {
+        const now = Date.now()
+        const p = { id: uid(), kind, taskId: task.id, title: task.title, sector: task.sector, madeDay: todayKey(), madeAt: now, dueAt, status: 'open' }
+        set((st) => ({ coach: { ...st.coach, promises: [p, ...st.coach.promises].slice(0, PROMISE_CAP) } }))
+        return p
+      },
+
+      // Every minute (and when the tab comes back): judge promises, then
+      // maybe open a check-in.
+      coachTick: (now = Date.now()) => {
+        const today = todayKey()
+        get().settlePromises(judgePromises(get(), now, today))
+        const st = get()
+        if (st.coachCheckin) return null
+        const pick = pickCheckin(st, now, today)
+        if (!pick) return null
+        const c = st.coach
+        const next = { ...c, fury: null }
+        if (pick.trigger === 'promise') {
+          next.promises = c.promises.map((p) => (p.id === pick.promiseId ? { ...p, checked: true } : p))
+        } else {
+          next.count = (c.day === today ? c.count : 0) + 1
+          next.day = today
+          next.lastAt = now
+          if (pick.trigger === 'return') next.returnShown = today
+        }
+        const checkin = { ...pick, fury: c.fury, at: now }
+        set({ coach: next, coachCheckin: checkin })
+        // a hidden tab gets a system notification; the sheet waits in the app
+        if (typeof document !== 'undefined' && document.hidden && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+          try {
+            new Notification('VOSS', { body: fillLine(get().coachOpeningLine(checkin), checkinVars(get(), checkin, now)) })
+          } catch (e) {
+            /* notifications unavailable */
+          }
+        }
+        return checkin
+      },
+
+      // The line he opens a check-in with (unfilled; the sheet fills it).
+      coachOpeningLine: (checkin) => {
+        if (checkin.fury) return pick(COACH.checkin.promiseBroken[checkin.fury.kind] || COACH.checkin.overdue)
+        return pick(COACH.checkin[checkin.trigger] || COACH.checkin.overdue)
+      },
+
+      closeCheckin: () => set({ coachCheckin: null }),
+
+      // His four answers. Returns { ok, proveIt? }.
+      coachAnswer: (kind, payload = {}) => {
+        const st = get()
+        const ci = st.coachCheckin
+        if (!ci) return { ok: false }
+        const t = st.tasks.find((x) => x.id === ci.taskId)
+        if (!t || t.done) {
+          set({ coachCheckin: null })
+          return { ok: false }
+        }
+        if (kind === 'starting') {
+          get().startFocus(t.id)
+          const f = get().focus
+          get().addPromise('starting', t, (f?.endsAt || Date.now()) + PROMISE_GRACE_MS)
+          set({ coachCheckin: null })
+          return { ok: true }
+        }
+        if (kind === 'done') {
+          get().completeTask(t.id)
+          const proveIt = Math.random() < PROVE_IT_ODDS
+          set({ coachCheckin: proveIt ? { ...ci, proveIt: true } : null })
+          return { ok: true, proveIt }
+        }
+        if (kind === 'slacking') {
+          if (!Number.isFinite(payload.dueAt)) return { ok: false }
+          get().addPromise('slacking', t, payload.dueAt)
+          set({ coachCheckin: null })
+          return { ok: true }
+        }
+        if (kind === 'moreImportant') {
+          const other = payload.taskId ? st.tasks.find((x) => x.id === payload.taskId && !x.done) : null
+          if (other) get().addPromise('moreImportant', other, null)
+          else if (payload.text && payload.text.trim()) get().addJournal(payload.text, 'coach')
+          else return { ok: false }
+          set({ coachCheckin: null })
+          return { ok: true }
+        }
+        return { ok: false }
+      },
+
+      coachProve: (text) => {
+        get().addJournal(text, 'coach')
+        set({ coachCheckin: null })
+      },
+
+      // "I'm not okay today" — silence until tomorrow, no penalty.
+      coachSilence: () => set((st) => ({ coach: { ...st.coach, silencedDay: todayKey() }, coachCheckin: null })),
 
       /* ───────────────────────── TASKS ───────────────────────── */
       addTask: ({
@@ -395,7 +549,7 @@ export const useStore = create(
         set((st) => ({ tasks: [t, ...st.tasks] }))
         if (signal) get().setSignal(t.id)
         if (prep) get().requirePrep(t.id)
-        if (threat === 'CRITICAL') get().pushToast('KEEPER', pick(KEEPER.critical), 'blood')
+        if (threat === 'CRITICAL') get().pushToast('VOSS', pick(COACH.toast.critical), 'blood')
         return t.id
       },
 
@@ -411,7 +565,7 @@ export const useStore = create(
         if (next.threat && next.threat !== t.threat && isLocked) {
           delete next.threat
           refused = true
-          get().pushToast('KEEPER', 'The threat level was set at intake. Ashmoor does not renegotiate.', 'blood')
+          get().pushToast('VOSS', 'Priority was set when you wrote it. No renegotiating.', 'blood')
         }
         // turning a one-off into a routine (or back) after intake would dodge
         // the overdue lock — refused; changing a routine's days is fine
@@ -421,7 +575,7 @@ export const useStore = create(
           delete next.recur
           delete next.days
           refused = true
-          get().pushToast('KEEPER', 'A one-off case cannot become a patrol route after intake, nor the reverse.', 'blood')
+          get().pushToast('VOSS', 'A one-off stays a one-off. No dodging it with a routine.', 'blood')
         }
         set((s) => ({ tasks: s.tasks.map((x) => (x.id === id ? { ...x, ...next } : x)) }))
         return !refused
@@ -442,9 +596,11 @@ export const useStore = create(
         const signal = st.signal?.taskId === id ? null : st.signal
         const tasks = st.tasks.filter((x) => x.id !== id)
 
+        const coach = voidPromisesFor(st.coach, id)
+
         if (cost.free) {
-          set({ tasks, schedule, signal })
-          if (cost.reason === 'grace') get().pushToast('KEEPER', 'Struck from the record before it was logged.', 'gold')
+          set({ tasks, schedule, signal, coach })
+          if (cost.reason === 'grace') get().pushToast('VOSS', 'Deleted. Free, this time.', 'gold')
           return cost
         }
 
@@ -454,6 +610,8 @@ export const useStore = create(
           schedule,
           signal,
           sectors: sector,
+          coach,
+          lastFailXp: addFailXp(st.lastFailXp, todayKey(), { [t.sector]: cost.xp }, 1),
           coins: Math.max(0, st.coins - cost.coins),
           streak: 0,
           failedCount: st.failedCount + 1,
@@ -467,11 +625,11 @@ export const useStore = create(
             : st.signalMisses,
         })
         if (cost.reason === 'prep')
-          get().pushToast('ENTROPY', 'You invoked prep time and ran anyway. The price is ten times steeper.', 'chaos')
+          get().pushToast('VOSS', 'You asked for prep time and ran anyway. Ten times the cost.', 'chaos')
         else if (cost.reason === 'signal')
-          get().pushToast('THE LEDGER', `You lit the Signal and walked away. Ashmoor saw it. −${cost.xp} XP.`, 'blood')
+          get().pushToast('VOSS', `You lit the Signal and walked away. Ashmoor saw it. −${cost.xp} XP.`, 'blood')
         else
-          get().pushToast('KEEPER', `Case abandoned. −${cost.xp} XP. It goes to the Ward to be named.`, 'blood')
+          get().pushToast('VOSS', `You walked away from it. −${cost.xp} XP.`, 'blood')
         return cost
       },
 
@@ -482,7 +640,7 @@ export const useStore = create(
             t.id === id ? { ...t, prepInvoked: true, prepUntil: Date.now() + ms } : t
           ),
         }))
-        get().pushToast('KEEPER', 'Prep time logged. The Mask never fails with prep time. Do not embarrass us.', 'gold')
+        get().pushToast('VOSS', 'Prep time logged. Now you have no excuse.', 'gold')
       },
 
       // PUBLIC-FACE ALIBI — the only way to clear a locked, critically
@@ -499,7 +657,7 @@ export const useStore = create(
           ].slice(0, 400),
           signal: st.signal?.taskId === id ? null : st.signal,
         })
-        get().pushToast('PRESS RELEASE', 'The Estate issues no further comment. The case is buried.', 'gold')
+        get().pushToast('VOSS', 'The Estate issues no further comment. The case is buried.', 'gold')
       },
 
       // THE BEACON — one per night, High or the Ward only, locked once lit.
@@ -508,11 +666,11 @@ export const useStore = create(
         const t = st.tasks.find((x) => x.id === taskId)
         const block = signalBlock(st, t)
         if (block) {
-          get().pushToast('KEEPER', block, 'blood')
+          get().pushToast('VOSS', block, 'blood')
           return false
         }
         set({ signal: { taskId, date: todayKey() }, lastSignalDate: todayKey() })
-        get().pushToast('KEEPER', pick(KEEPER.signalUp), 'gold')
+        get().pushToast('VOSS', pick(COACH.toast.generic), 'gold')
         return true
       },
 
@@ -604,7 +762,7 @@ export const useStore = create(
         get().bumpStreak()
         get().dealBossDamage(meta.rank) // every closed case wounds the weekly Rogue
         unlocked.forEach((u) => get().pushToast('UPGRADE ACQUIRED', u, 'gold', { priority: 1 }))
-        get().pushToast('KEEPER', pick(KEEPER.done), 'gold', { priority: 3 })
+        get().pushToast('VOSS', pick(COACH.toast.done), 'gold', { priority: 3 })
 
         // A completed patrol route re-arms at the next midnight rollover,
         // so nothing to respawn here — see rolloverCheck().
@@ -630,7 +788,7 @@ export const useStore = create(
           signal: st.signal?.taskId === id ? null : st.signal,
           lastFearToxin: Date.now(),
         })
-        get().pushToast('KEEPER', pick(KEEPER.fail), 'blood')
+        get().pushToast('VOSS', pick(COACH.toast.fail), 'blood')
       },
 
       /* ─────────────────── PATROL ROUTES / ROLLOVER ─────────────── */
@@ -638,10 +796,12 @@ export const useStore = create(
       // fails un-actioned non-recurring tasks from prior days, and
       // regenerates due patrol routes.
       rolloverCheck: () => {
-        const st = get()
         const today = todayKey()
         // Only ever roll FORWARD (a changed night boundary must not replay a night).
-        if (st.lastSeen && st.lastSeen >= today) return
+        if (get().lastSeen && get().lastSeen >= today) return
+        // Promises to the Coach for the night that ended are judged first.
+        get().settlePromises(judgePromises(get(), Date.now(), today, { nightEnded: true }))
+        const st = get()
 
         const lastNight = shiftKey(today, -1)
         const lastNightWd = keyToDate(lastNight).getDay()
@@ -650,6 +810,11 @@ export const useStore = create(
         const survivors = []
         const newlyFailed = [] // archived for the Ward tagging
         let failed = 0
+        const failXp = {} // sector → XP lost tonight (the reckoning refunds half)
+        const drain = (sectorKey, xp) => {
+          workingSectors = applyXp(workingSectors, sectorKey, -xp).sector
+          failXp[sectorKey] = (failXp[sectorKey] || 0) + xp
+        }
 
         st.tasks.forEach((t) => {
           if (t.recur !== RECUR.NONE) {
@@ -659,10 +824,9 @@ export const useStore = create(
             // penalty, High/the Ward only — dailies shouldn't be ruinous). Rest
             // nights never penalize.
             const wasDue = dueToday(t.recur, t.days, lastNightWd)
-            const missed = wasDue && t.lastDoneDate !== lastNight && (t.createdDate || '') <= lastNight
+            const missed = wasDue && t.lastDoneDate !== lastNight && t.skippedOn !== lastNight && (t.createdDate || '') <= lastNight
             if (missed && THREAT[t.threat].rank >= 2) {
-              const drained = applyXp(workingSectors, t.sector, -Math.round(THREAT[t.threat].penalty * 0.5))
-              workingSectors = drained.sector
+              drain(t.sector, Math.round(THREAT[t.threat].penalty * 0.5))
               failed += 1
               newlyFailed.push({
                 ...t, id: uid(), srcId: t.id, failed: true, rogue: null,
@@ -672,102 +836,44 @@ export const useStore = create(
             survivors.push({ ...t, done: armed ? false : t.done, armed })
           } else if (t.assignedTo && t.followUpOn && t.followUpOn >= today && !t.done) {
             survivors.push(t) // handed off — exempt from the lock until its follow-up night
-          } else if (t.status !== 'backlog' && !t.done && (t.scheduledFor || t.createdDate) < today && !t.locked) {
-            // one-off, on-patrol & overdue → LOCK it (critically overdue). Penalty
-            // applies once now; ×10 if prep time was invoked. Backlog intel and
-            // future-scheduled cases are exempt. Cleared only via a Playboy Alibi.
-            const meta = THREAT[t.threat]
+          } else if (t.status !== 'backlog' && !t.done && (t.scheduledFor || t.createdDate) < today && !t.penalized && !t.locked) {
+            // one-off, on-patrol & overdue → penalised ONCE, and it stays open
+            // (overdue) so it can still be finished. ×10 if prep was invoked.
+            // Backlog and future-scheduled tasks are exempt.
             const mult = t.prepInvoked ? PREP_PENALTY_MULT : 1
-            const drained = applyXp(workingSectors, t.sector, -meta.penalty * mult)
-            workingSectors = drained.sector
+            drain(t.sector, THREAT[t.threat].penalty * mult)
             failed += 1
-            survivors.push({ ...t, locked: true, lockedAt: Date.now() }) // mutation clock starts now
+            survivors.push({ ...t, penalized: true })
           } else if (!t.done) {
-            survivors.push(t) // healthy, backlog, scheduled-ahead, or awaiting alibi
+            survivors.push(t) // healthy, backlog, scheduled-ahead, or already penalised
           }
         })
 
-        // THE LEDGER — a Signal lit on an earlier night and never answered.
-        // (Completing or abandoning the case clears the Signal, so if it is
-        // still lit at rollover, nobody came.) Costs double the case's penalty.
-        let signalMissed = null
-        if (st.signal && st.signal.date < today) {
-          const t = st.tasks.find((x) => x.id === st.signal.taskId)
-          const penalty = (THREAT[t?.threat]?.penalty || THREAT.HIGH.penalty) * SIGNAL_MISS_MULT
-          const drained = applyXp(workingSectors, t?.sector || 'mind', -penalty)
-          workingSectors = drained.sector
-          failed += 1
-          signalMissed = { date: st.signal.date, title: t?.title || 'the priority target', penalty }
-        }
-
-        // ENTROPY — patrol windows booked for last night that still hold an
-        // open case. He only ever hits commitments you ignored.
-        const openIds = new Set(st.tasks.filter((t) => !t.done && !t.locked && t.status !== 'backlog').map((t) => t.id))
+        // The Beacon, the Entropy toll and the Wager are retired: a lit signal
+        // or pending wager is dropped with no penalty. Slots pointing at tasks
+        // that no longer exist are still swept.
         const knownIds = new Set(st.tasks.map((t) => t.id))
-        const ignored = Object.entries(st.schedule).filter(
-          ([k, id]) => Number(k.split(':')[0]) === lastNightWd && openIds.has(id)
-        )
-        let entropyToll = 0
-        ignored.forEach(([, id]) => {
-          const t = st.tasks.find((x) => x.id === id)
-          const drained = applyXp(workingSectors, t.sector, -ENTROPY_TOLL_XP)
-          workingSectors = drained.sector
-          entropyToll += ENTROPY_TOLL_XP
-        })
-        // slots pointing at cases that no longer exist are swept
         const schedule = Object.fromEntries(Object.entries(st.schedule).filter(([, id]) => knownIds.has(id)))
-
-        // THE WAGER — settle last night's bet, or an offer left unanswered.
-        let coins = st.coins
-        let wager = st.wager
-        let wagerNote = null
-        if (wager?.state === 'accepted' && wager.date < today) {
-          const closed = st.completionLog.find((d) => d.date === wager.date)?.count || 0
-          if (closed >= WAGER.target) {
-            wagerNote = { tone: 'gold', text: `${closed} cases closed. The coin lands clean — you walk away unscarred.` }
-          } else {
-            workingSectors = applyXp(workingSectors, wager.sector, -WAGER.scarXp * 2).sector
-            coins = Math.max(0, coins - WAGER.scarCoins * 2)
-            wagerNote = { tone: 'blood', text: `${closed} of ${WAGER.target}. You bet and lost: −${WAGER.scarXp * 2} XP, −${WAGER.scarCoins * 2} MK.` }
-          }
-          wager = null
-        } else if (wager?.state === 'offered' && wager.offeredOn < today) {
-          // no answer by the next night: the Wager takes the scar
-          workingSectors = applyXp(workingSectors, wager.sector, -WAGER.scarXp).sector
-          coins = Math.max(0, coins - WAGER.scarCoins)
-          wagerNote = { tone: 'blood', text: `You never answered. The Wager took the scar: −${WAGER.scarXp} XP, −${WAGER.scarCoins} MK.` }
-          wager = null
-        }
-        // a 7-night (or longer) streak just shattered → offer the deal
-        const streakShattered = failed > 0 && st.streak >= WAGER_STREAK
-        if (streakShattered && !wager) {
-          wager = { state: 'offered', offeredOn: today, sector: newlyFailed[0]?.sector || 'mind' }
-        }
 
         set({
           tasks: survivors,
           sectors: workingSectors,
-          coins,
           schedule,
           closedTasks: [...newlyFailed, ...st.closedTasks].slice(0, 400),
           lastSeen: today,
           failedCount: st.failedCount + failed,
           streak: failed > 0 ? 0 : st.streak,
-          lastFearToxin: failed > 0 || entropyToll > 0 ? Date.now() : st.lastFearToxin,
-          wager,
+          lastFearToxin: failed > 0 ? Date.now() : st.lastFearToxin,
+          lastFailXp: failed > 0 ? addFailXp(st.lastFailXp, today, failXp, failed) : st.lastFailXp,
+          wager: null,
+          signal: null,
           notifiedSlots: {}, // fresh chrono log each new night
           slotResolutions: {}, // routine ticks/crosses reset at the night boundary
-          signal: signalMissed ? null : st.signal,
-          signalMisses: signalMissed ? [signalMissed, ...st.signalMisses].slice(0, 60) : st.signalMisses,
+          ...(failed > 0 && st.coach ? { coach: { ...st.coach, missDay: today } } : {}),
         })
 
-        // every message here is unsolicited → it goes through the nightly alert cap
-        if (signalMissed)
-          get().pushToast('THE LEDGER', `The Beacon burned all night over “${signalMissed.title}”. No one came. −${signalMissed.penalty} XP.`, 'blood', { alert: true, priority: 0, notify: true })
-        if (wagerNote) get().pushToast('THE WAGER', wagerNote.text, wagerNote.tone, { alert: true, priority: 1 })
-        if (entropyToll > 0)
-          get().pushToast('ENTROPY', `You booked ${ignored.length} patrol window${ignored.length > 1 ? 's' : ''} last night and never showed. −${entropyToll} XP.`, 'chaos', { alert: true, priority: 2 })
-        if (failed > 0 && !signalMissed) get().pushToast('KEEPER', pick(KEEPER.fail), 'blood', { alert: true, priority: 2 })
+        // unsolicited → it goes through the nightly alert cap
+        if (failed > 0) get().pushToast('VOSS', pick(COACH.toast.fail), 'blood', { alert: true, priority: 2 })
       },
 
       // streak = consecutive calendar days (ending today) with >=1 completion
@@ -835,7 +941,7 @@ export const useStore = create(
         })
         if (notify && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
           try {
-            new Notification(`VIGIL // ${label}`, { body: text, silent: false })
+            new Notification(label, { body: text, silent: false })
           } catch (e) {
             /* notifications unavailable */
           }
@@ -851,7 +957,7 @@ export const useStore = create(
           const p = await Notification.requestPermission()
           set({ notifyPermission: p })
           if (p === 'granted')
-            get().pushToast('KEEPER', 'I shall alert you the moment Ashmoor calls.', 'gold')
+            get().pushToast('VOSS', pick(COACH.toast.notify), 'gold')
           return p
         } catch (e) {
           return 'denied'
@@ -867,11 +973,11 @@ export const useStore = create(
         const st = get()
         if (st.gadgets.includes(gadget.id)) return 'owned'
         if (st.coins < gadget.cost) {
-          get().pushToast('THE WORKSHOP', `${gadget.cost} MK required for the ${gadget.name}. Funds short.`, 'blood')
+          get().pushToast('VOSS', `${gadget.cost} MK required for the ${gadget.name}. Funds short.`, 'blood')
           return 'poor'
         }
         set({ coins: st.coins - gadget.cost, gadgets: [...st.gadgets, gadget.id] })
-        get().pushToast('VIGIL TECH', `${gadget.name} deployed to the utility belt. ${gadget.perk}`, 'gold')
+        get().pushToast('VOSS', `${gadget.name} deployed to the utility belt. ${gadget.perk}`, 'gold')
         return 'ok'
       },
 
@@ -899,7 +1005,7 @@ export const useStore = create(
           const task = st.tasks.find((t) => t.id === taskId)
           set({ notifiedSlots: { ...get().notifiedSlots, [nk]: true } })
           get().pushToast(
-            "KEEPER'S CALL",
+            'VOSS',
             `${pick(KEEPER_CALL)} → ${task ? task.title : 'scheduled objective'}`,
             'blood',
             { alert: true, priority: 1, notify: true }
@@ -908,7 +1014,16 @@ export const useStore = create(
       },
 
       /* ════════════ V7 · NAVIGATION & CONTEXT PANEL ═════════════ */
-      setTab: (tab) => set({ activeTab: tab }),
+      setTab: (tab) => set({ activeTab: normalizeTab(tab) }),
+      // "Later": a one-off moves to tomorrow (and may be charged again if missed
+      // there); a routine keeps its recurrence and only leaves tonight's list.
+      deferTask: (id) => set((st) => ({
+        tasks: st.tasks.map((t) => {
+          if (t.id !== id) return t
+          if (t.recur !== RECUR.NONE) return { ...t, skippedOn: todayKey() }
+          return { ...t, scheduledFor: shiftKey(todayKey(), 1), penalized: false }
+        }),
+      })),
       openContext: (taskId) => set({ contextTaskId: taskId }),
       closeContext: () => set({ contextTaskId: null }),
 
@@ -982,7 +1097,7 @@ export const useStore = create(
         set({ slotResolutions: next, failedCount: Math.max(0, st.failedCount - 1) })
         const id = get().addTask({ title: res.title, sector: res.sector, threat: res.threat, lockThreat: true })
         get().assignSlot(wd, mins, id)
-        get().pushToast('SMOKE PELLET', 'Vanished. The failure is forgiven — back to pending.', 'gold')
+        get().pushToast('VOSS', 'Vanished. The failure is forgiven — back to pending.', 'gold')
         return true
       },
       clearSlotResolutions: () => set({ slotResolutions: {} }),
@@ -1001,11 +1116,11 @@ export const useStore = create(
           const key = `${wd}:${mins}`
           if (!st.schedule[key] && !st.slotResolutions[key]) {
             get().assignSlot(wd, mins, taskId)
-            get().pushToast('DISPATCH', `Scheduled to today, ${String(h).padStart(2, '0')}:00.`, 'gold')
+            get().pushToast('VOSS', `Scheduled to today, ${String(h).padStart(2, '0')}:00.`, 'gold')
             return true
           }
         }
-        get().pushToast('DISPATCH', 'No open slots left today.', 'blood')
+        get().pushToast('VOSS', 'No open slots left today.', 'blood')
         return false
       },
 
@@ -1031,7 +1146,7 @@ export const useStore = create(
         const sched = { ...get().schedule }
         Object.keys(sched).forEach((k) => { if (sched[k] === id) delete sched[k] })
         set({ schedule: sched })
-        get().pushToast('ENTROPY', 'A failure. The case rots in the Graveyard now.', 'chaos')
+        get().pushToast('VOSS', 'A failure. The case rots in the Graveyard now.', 'chaos')
       },
       // The Second Dawn — spend coins to revive a graveyard case, scarred green.
       reviveFromGraveyard: (graveId) => {
@@ -1039,7 +1154,7 @@ export const useStore = create(
         const g = st.graveyard.find((x) => x.id === graveId)
         if (!g) return false
         if (st.coins < DAWN_REVIVE_COST) {
-          get().pushToast('THE SHADOW', `A second dawn costs ${DAWN_REVIVE_COST} Marks. You do not have them.`, 'blood')
+          get().pushToast('VOSS', `A second dawn costs ${DAWN_REVIVE_COST} Marks. You do not have them.`, 'blood')
           return false
         }
         set({
@@ -1051,7 +1166,7 @@ export const useStore = create(
         get().addTask({ title: g.title, sector: g.sector, threat: g.threat, lockThreat: true })
         // tag the freshly-created task with a permanent Second Dawn scar
         set((s2) => ({ tasks: s2.tasks.map((t, i) => (i === 0 ? { ...t, dawnScar: true } : t)) }))
-        get().pushToast('THE SECOND DAWN', 'Reborn — and forever scarred green. Do not waste this second life.', 'chaos')
+        get().pushToast('VOSS', 'Reborn — and forever scarred green. Do not waste this second life.', 'chaos')
         return true
       },
 
@@ -1152,7 +1267,7 @@ export const useStore = create(
           goals: s.goals.map((x) => (x.id === id ? { ...x, status: 'done', statusAt: Date.now(), paid: x.paid || pay } : x)),
         }))
         unlocked.forEach((u) => get().pushToast('UPGRADE ACQUIRED', u, 'gold', { priority: 1 }))
-        get().pushToast('KEEPER', 'Goal complete.', 'gold', { priority: 3 })
+        get().pushToast('VOSS', 'Goal complete. Fine. Set the next one.', 'gold', { priority: 3 })
         get().addJournal(`Completed goal "${g.title}".`, 'thought')
         return { ok: true, paidXp, paidCoins }
       },
@@ -1203,9 +1318,9 @@ export const useStore = create(
         const st = get()
         const proj = RESEARCH_PROJECTS.find((p) => p.id === projectId)
         if (!proj || st.research.some((r) => r.projectId === projectId) || st.unlockedResearch.includes(projectId)) return
-        if (st.coins < proj.cost) { get().pushToast('THE WORKSHOP', `The Workshop needs ${proj.cost} MK for that.`, 'blood'); return }
+        if (st.coins < proj.cost) { get().pushToast('VOSS', `The Workshop needs ${proj.cost} MK for that.`, 'blood'); return }
         set({ coins: st.coins - proj.cost, research: [...st.research, { projectId, startedAt: Date.now() }] })
-        get().pushToast('THE WORKSHOP', `${proj.name} is in development. Check back in ${RESEARCH_HOURS} hours.`, 'gold')
+        get().pushToast('VOSS', `${proj.name} is in development. Check back in ${RESEARCH_HOURS} hours.`, 'gold')
       },
       claimResearch: (projectId) => {
         const st = get()
@@ -1215,7 +1330,7 @@ export const useStore = create(
         const proj = RESEARCH_PROJECTS.find((p) => p.id === projectId)
         set({ research: st.research.filter((x) => x.projectId !== projectId), unlockedResearch: [...st.unlockedResearch, projectId] })
         if (proj?.kind === 'BUFF') set({ bossBuffs: get().bossBuffs + 0.5 }) // +5% folds into xpMult
-        get().pushToast('THE WORKSHOP', `Research complete: ${proj?.name}. Deployed.`, 'gold')
+        get().pushToast('VOSS', `Research complete: ${proj?.name}. Deployed.`, 'gold')
       },
 
       /* ════════════ V8 · AUDIO MUTE ═════════════════════════════ */
@@ -1224,13 +1339,36 @@ export const useStore = create(
       /* ════════════ V8 · CRITICAL INTERROGATION ═══════════════════ */
       submitInterrogation: (text, failCount) => {
         get().addJournal(text, 'interrogation')
-        // writing the debrief refunds half Entropy the fails cost today
-        const relief = Math.round(failCount * ENTROPY_COINS * INTERROGATION_PENALTY_RELIEF)
-        set((st) => ({ coins: st.coins + relief, lastInterrogation: todayKey() }))
-        if (relief > 0) get().pushToast('KEEPER', `Reflection logged. ${relief} MK of composure restored.`, 'gold')
-        else get().pushToast('KEEPER', 'Reflection logged. A clearer mind tomorrow.', 'gold')
+        // writing the reckoning refunds half the XP tonight's failures cost
+        const st = get()
+        const fx = st.lastFailXp?.date === todayKey() && !st.lastFailXp.refunded ? st.lastFailXp.bySector || {} : {}
+        let sectors = st.sectors
+        let relief = 0
+        Object.entries(fx).forEach(([k, xp]) => {
+          if (!sectors[k]) return
+          const back = Math.round(xp * INTERROGATION_PENALTY_RELIEF)
+          sectors = applyXp(sectors, k, back).sector
+          relief += back
+        })
+        set({
+          sectors,
+          lastInterrogation: todayKey(),
+          ...(relief > 0 ? { lastFailXp: { ...st.lastFailXp, refunded: true } } : {}),
+        })
+        if (relief > 0) get().pushToast('VOSS', `Written down. ${relief} XP back. Do not make me ask again.`, 'gold')
+        else get().pushToast('VOSS', 'Written down. Tomorrow, no misses.', 'gold')
       },
       dismissInterrogation: () => set({ lastInterrogation: todayKey() }),
+
+      // The brain-dump backlog is retired: its items become ordinary tasks.
+      absorbWiretap: () => {
+        const items = get().wiretap || []
+        items.forEach((it) => {
+          if (typeof it?.text === 'string' && it.text.trim()) get().addTask({ title: it.text, sector: 'mind', threat: 'MEDIUM' })
+        })
+        if (items.length) set({ wiretap: [] })
+        return items.length
+      },
 
       /* ════════════ THE FAMILY — real hand-offs ══════════════════ */
       // Hand a case to a real person. It stays in your Case File, marked
@@ -1242,12 +1380,12 @@ export const useStore = create(
         const name = (to || '').trim()
         if (!t || !name) return false
         if (st.signal?.taskId === id) {
-          get().pushToast('KEEPER', 'The Beacon is yours. It cannot be handed off.', 'blood')
+          get().pushToast('VOSS', 'The Beacon is yours. It cannot be handed off.', 'blood')
           return false
         }
         const follow = followUpOn && followUpOn >= todayKey() ? followUpOn : shiftKey(todayKey(), HANDOFF_DEFAULT_NIGHTS)
         set({ tasks: st.tasks.map((x) => (x.id === id ? { ...x, assignedTo: name, followUpOn: follow } : x)) })
-        get().pushToast('KEEPER', `Handed to ${name}. I shall remind you to check on ${follow}.`, 'gold', { priority: 3 })
+        get().pushToast('VOSS', `Handed to ${name}. I shall remind you to check on ${follow}.`, 'gold', { priority: 3 })
         return true
       },
       // Take a handed-off case back onto your own plate.
@@ -1327,7 +1465,7 @@ export const useStore = create(
         const v = text.trim()
         if (!v) return
         set((st) => ({ wiretap: [{ id: uid(), text: v, at: Date.now() }, ...st.wiretap] }))
-        get().pushToast('KEEPER', 'Intercept logged to the Wiretap. Process it at the Archive.', 'hud')
+        get().pushToast('VOSS', 'Intercept logged to the Wiretap. Process it at the Archive.', 'hud')
       },
       removeWiretap: (id) => set((st) => ({ wiretap: st.wiretap.filter((w) => w.id !== id) })),
       // Promote raw intel into a real (backlog) case, then clear the intercept.
@@ -1371,7 +1509,7 @@ export const useStore = create(
           wager: null,
           lastFearToxin: Date.now(),
         })
-        get().pushToast('THE WAGER', `The scar is yours: −${WAGER.scarXp} XP, −${WAGER.scarCoins} MK. Start again tonight.`, 'chaos', { priority: 1 })
+        get().pushToast('VOSS', `The scar is yours: −${WAGER.scarXp} XP, −${WAGER.scarCoins} MK. Start again tonight.`, 'chaos', { priority: 1 })
       },
       // …or bet tonight on it: close WAGER.target cases and walk away clean.
       takeWager: () => {
@@ -1379,13 +1517,13 @@ export const useStore = create(
         const deal = st.wager
         if (!deal || deal.state !== 'offered') return
         set({ wager: { ...deal, state: 'accepted', date: todayKey() } })
-        get().pushToast('THE WAGER', `Double or nothing. Close ${WAGER.target} cases tonight.`, 'chaos', { priority: 1 })
+        get().pushToast('VOSS', `Double or nothing. Close ${WAGER.target} cases tonight.`, 'chaos', { priority: 1 })
       },
 
       /* ════════════════ MASK TOGGLE (duality) ═════════════════════ */
       setMode: (mode) => {
         set({ mode })
-        get().pushToast('KEEPER', pick(mode === 'day' ? KEEPER.day : KEEPER.mask), mode === 'day' ? 'gold' : 'blood')
+        get().pushToast('VOSS', pick(COACH.toast.generic), mode === 'day' ? 'gold' : 'blood')
       },
       toggleMode: () => get().setMode(get().mode === 'mask' ? 'day' : 'mask'),
 
@@ -1418,7 +1556,7 @@ export const useStore = create(
         get().bumpStreak()
         if (task) get().completeTask(task.id) // the task itself is neutralised
         unlocked.forEach((u) => get().pushToast('UPGRADE ACQUIRED', u, 'gold'))
-        get().pushToast('KEEPER', pick(KEEPER.focusDone), 'gold')
+        get().pushToast('VOSS', pick(COACH.toast.focusDone), 'gold')
       },
       // Focus broken (tab-away, early exit, mid-session reload) → Entropy penalty.
       breakFocus: () => {
@@ -1435,7 +1573,10 @@ export const useStore = create(
           streak: 0,
           lastFearToxin: Date.now(),
         })
-        get().pushToast('KEEPER', pick(KEEPER.focusBroke), 'chaos')
+        // "Starting now" was a promise: abandoning the session breaks it.
+        const broken = get().coach.promises.filter((p) => p.kind === 'starting' && p.status === 'open' && p.taskId === f.taskId)
+        get().settlePromises({ broken })
+        get().pushToast('VOSS', pick(COACH.toast.focusBroke), 'chaos')
       },
 
       /* ════════════ CRITICAL WING (rogue profiling) ═════════════════ */
@@ -1467,7 +1608,7 @@ export const useStore = create(
         const recovery = sleep < RECOVERY_SLEEP_THRESHOLD || soreness >= RECOVERY_SORENESS_THRESHOLD
         set({ biometrics: { date: todayKey(), sleep, soreness, recovery } })
         if (recovery)
-          get().pushToast('KEEPER', 'Engaging Recovery Mode. Tonight we heal, not hunt.', 'gold')
+          get().pushToast('VOSS', 'Engaging Recovery Mode. Tonight we heal, not hunt.', 'gold')
         return recovery
       },
 
@@ -1487,15 +1628,15 @@ export const useStore = create(
         }
         const { data: clean } = normalizeState(data, initialData())
         nightEndsHour = clean.nightEndsHour ?? NIGHT_ENDS_HOUR
-        set({ ...clean, toasts: [], contextTaskId: null, commandOpen: false, beltActive: null, hoveredTaskId: null })
-        get().pushToast('KEEPER', 'Your records are restored, friend. Welcome back.', 'gold')
+        set({ ...clean, toasts: [], contextTaskId: null, commandOpen: false, beltActive: null, hoveredTaskId: null, coachCheckin: null })
+        get().pushToast('VOSS', 'Save restored. Pick up where you left off.', 'gold')
         return true
       },
 
       hardReset: () => {
         nightEndsHour = NIGHT_ENDS_HOUR
         // the WIPE is absolute — even the scars go
-        set({ ...initialData(), toasts: [], contextTaskId: null, commandOpen: false, beltActive: null, hoveredTaskId: null })
+        set({ ...initialData(), toasts: [], contextTaskId: null, commandOpen: false, beltActive: null, hoveredTaskId: null, coachCheckin: null })
       },
 
       // The hour the night ends (local). Rollover only ever moves forward, so
@@ -1504,7 +1645,7 @@ export const useStore = create(
         const hour = Math.min(6, Math.max(0, Math.round(Number(h) || 0)))
         nightEndsHour = hour
         set({ nightEndsHour: hour })
-        get().pushToast('KEEPER', `Very good. The night now ends at ${String(hour).padStart(2, '0')}:00.`, 'gold')
+        get().pushToast('VOSS', `Your day now ends at ${String(hour).padStart(2, '0')}:00.`, 'gold')
       },
     }),
     {
@@ -1513,7 +1654,8 @@ export const useStore = create(
       // v2 = Phase 1: cut features' keys dropped, hand-offs use real names.
       // v3 = Phase 3: Detective Board cores/subs migrate into goals.
       // v4 = Phase 2 rebrand: storage key and every DC-named id renamed (legacyKeys.js).
-      version: 4,
+      // v5 = Phase 4: locks, the Beacon and the Wager retired (lib/retire.js).
+      version: 5,
       // Older saves (v0) are normalised against the defaults; nothing is lost
       // except damaged cases and an in-flight focus session.
       migrate: (persisted) => normalizeState(persisted, initialData()).data,
@@ -1563,14 +1705,7 @@ export function build365Series(log) {
   return out
 }
 
-// Threat-aware sort: the Ward first, then by creation recency.
-export function sortByThreat(tasks) {
-  return [...tasks].sort((a, b) => {
-    const d = THREAT[b.threat].rank - THREAT[a.threat].rank
-    if (d !== 0) return d
-    return b.createdAt - a.createdAt
-  })
-}
+export { sortByThreat } from './lib/tasks'
 
 // HeroPanel image tiers (1–5) derived from sector mastery.
 // Empire = Wealth+Allies · Machine = Project · Body = Body+Mind.

@@ -14,14 +14,14 @@ function Section({ title, goals, open, onToggle }) {
       <button
         type="button"
         onClick={onToggle}
-        className="font-display text-[13px] uppercase tracking-[0.25em] text-ash hover:text-bone"
+        className="font-display text-[13px] text-ash hover:text-bone"
         aria-expanded={open}
       >
         {open ? '▾' : '▸'} {title} ({goals.length})
       </button>
       {open && (
         <div className="mt-2 space-y-3">
-          {goals.length === 0 && <p className="font-mono text-[13px] text-ash">Nothing here.</p>}
+          {goals.length === 0 && <p className="text-[13px] text-ash">Nothing here.</p>}
           {goals.map((g) => <GoalCard key={g.id} goal={g} />)}
         </div>
       )}
@@ -44,15 +44,15 @@ export default function GoalsTab() {
 
   return (
     <Panel
-      label="GOALS"
+
       title="Goals"
-      instruction="why · plan · progress"
+
       right={`${by.active.length}/${GOAL_CAP} active`}
       className="col-span-12"
     >
       <div className="space-y-3">
         {by.active.length === 0 && (
-          <p className="font-mono text-[13px] text-ash">No active goals. Start one, or activate a paused goal.</p>
+          <p className="text-[13px] text-ash">No active goals. Start one, or activate a paused goal.</p>
         )}
         {by.active.map((g) => <GoalCard key={g.id} goal={g} />)}
       </div>
@@ -65,7 +65,7 @@ export default function GoalsTab() {
           + New goal
         </button>
         {atCap && (
-          <span className="ml-3 font-mono text-[12px] text-ash">{GOAL_CAP} active, new goals start paused.</span>
+          <span className="ml-3 text-[12px] text-ash">{GOAL_CAP} active, new goals start paused.</span>
         )}
       </div>
       <Section title="Paused" goals={by.paused} open={open.paused} onToggle={() => toggle('paused')} />

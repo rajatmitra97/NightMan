@@ -194,26 +194,26 @@ function WizardPanel({ goalId, startStep }) {
         aria-modal="true"
         aria-label="Goal setup"
         onKeyDown={onKeyDown}
-        className="glass hud-corners relative z-10 max-h-[90vh] w-full max-w-lg overflow-y-auto p-6"
+        className="glass relative z-10 max-h-[90vh] w-full max-w-lg overflow-y-auto p-6"
       >
         {notice ? (
           <div>
-            <p className="mb-5 font-mono text-[13px] text-bone">{notice}</p>
+            <p className="mb-5 text-[13px] text-bone">{notice}</p>
             <button className="btn-gold" onClick={closeWizard} autoFocus>Close</button>
           </div>
         ) : (
           <>
             <div className="mb-4 flex items-center justify-between">
-              <div className="font-display text-[12px] font-semibold tracking-[0.3em] text-bone-dim">
+              <div className="font-display text-[12px] font-semibold text-bone-dim">
                 {goal ? 'EDIT GOAL' : 'NEW GOAL'} · {step}/4 · {STEPS[step - 1].toUpperCase()}
               </div>
-              <button className="font-mono text-[12px] text-ash hover:text-bone" onClick={closeWizard} aria-label="Close">Esc</button>
+              <button className="text-[12px] text-ash hover:text-bone" onClick={closeWizard} aria-label="Close">Esc</button>
             </div>
 
             {step === 1 && (
               <div className="space-y-4">
                 <label className="block">
-                  <span className="mb-1 block font-mono text-[12px] text-bone-dim">Goal</span>
+                  <span className="mb-1 block text-[12px] text-bone-dim">Goal</span>
                   <input
                     className="field w-full" autoFocus value={form.title} maxLength={120}
                     placeholder="What do you want?"
@@ -226,13 +226,13 @@ function WizardPanel({ goalId, startStep }) {
                       key={k} type="button" aria-pressed={form.kind === k}
                       disabled={kindLocked}
                       onClick={() => set({ kind: k })}
-                      className={`flex-1 border px-3 py-2 font-display text-[13px] tracking-[0.1em] transition ${form.kind === k ? 'border-gold bg-gold/10 text-gold' : 'border-rule text-bone-dim hover:border-bone-dim'} disabled:cursor-not-allowed disabled:opacity-60`}
+                      className={`flex-1 border px-3 py-2 font-display text-[13px] transition ${form.kind === k ? 'border-gold bg-gold/10 text-gold' : 'border-rule text-bone-dim hover:border-bone-dim'} disabled:cursor-not-allowed disabled:opacity-60`}
                     >{label}</button>
                   ))}
                 </div>
-                {kindLocked && <p className="font-mono text-[12px] text-ash">Kind is fixed once milestones exist.</p>}
+                {kindLocked && <p className="text-[12px] text-ash">Kind is fixed once milestones exist.</p>}
                 <label className="block">
-                  <span className="mb-1 block font-mono text-[12px] text-bone-dim">Sector</span>
+                  <span className="mb-1 block text-[12px] text-bone-dim">Sector</span>
                   <select className="field w-full" value={form.sector} onChange={(e) => set({ sector: e.target.value })}>
                     {SECTOR_ORDER.map((k) => <option key={k} value={k}>{SECTORS[k].name}</option>)}
                   </select>
@@ -242,7 +242,7 @@ function WizardPanel({ goalId, startStep }) {
 
             {step === 2 && (
               <label className="block">
-                <span className="mb-1 block font-mono text-[12px] text-bone-dim">If you get there, what changes?</span>
+                <span className="mb-1 block text-[12px] text-bone-dim">If you get there, what changes?</span>
                 <input
                   className="field w-full" autoFocus value={form.outcome} maxLength={200}
                   placeholder="Optional. You can skip this."
@@ -254,7 +254,7 @@ function WizardPanel({ goalId, startStep }) {
             {step === 3 && (
               <div className="space-y-3">
                 <label className="block">
-                  <span className="mb-1 block font-mono text-[12px] text-bone-dim">What inside you is most likely to stop you?</span>
+                  <span className="mb-1 block text-[12px] text-bone-dim">What inside you is most likely to stop you?</span>
                   <input
                     className="field w-full" autoFocus value={form.obstacleText} maxLength={200}
                     onChange={(e) => set({ obstacleText: e.target.value })}
@@ -265,7 +265,7 @@ function WizardPanel({ goalId, startStep }) {
                     <button
                       key={k} type="button" aria-pressed={form.cause === k}
                       onClick={() => set({ cause: form.cause === k ? null : k })}
-                      className={`border px-3 py-1.5 font-mono text-[12px] transition ${form.cause === k ? 'border-gold bg-gold/10 text-gold' : 'border-rule text-bone-dim hover:border-bone-dim'}`}
+                      className={`border px-3 py-1.5 text-[12px] transition ${form.cause === k ? 'border-gold bg-gold/10 text-gold' : 'border-rule text-bone-dim hover:border-bone-dim'}`}
                     >{ROGUES[k].cause}</button>
                   ))}
                 </div>
@@ -275,7 +275,7 @@ function WizardPanel({ goalId, startStep }) {
             {step === 4 && (
               <div className="space-y-4">
                 <div className="space-y-3">
-                  <div className="font-mono text-[12px] text-bone-dim">If-then plan</div>
+                  <div className="text-[12px] text-bone-dim">If-then plan</div>
                   {form.plans.map((p, i) => (
                     <div key={p.id} className="space-y-1.5 border border-rule p-2">
                       <input
@@ -287,41 +287,41 @@ function WizardPanel({ goalId, startStep }) {
                         value={p.then} onChange={(e) => setPlan(i, { then: e.target.value })}
                       />
                       {form.plans.length > 1 && (
-                        <button type="button" className="font-mono text-[11px] text-ash hover:text-bone"
+                        <button type="button" className="text-[11px] text-ash hover:text-bone"
                           onClick={() => set({ plans: form.plans.filter((_, j) => j !== i) })}>Remove</button>
                       )}
                     </div>
                   ))}
-                  <button type="button" className="font-mono text-[12px] text-hud hover:underline"
+                  <button type="button" className="text-[12px] text-hud hover:underline"
                     onClick={() => set({ plans: [...form.plans, { id: rid(), if: '', then: '' }] })}>+ another</button>
                 </div>
 
                 {finish ? (
                   <div className="space-y-3">
                     <label className="block">
-                      <span className="mb-1 block font-mono text-[12px] text-bone-dim">Deadline</span>
+                      <span className="mb-1 block text-[12px] text-bone-dim">Deadline</span>
                       <input type="date" className="field" value={form.deadline} onChange={(e) => set({ deadline: e.target.value })} />
                     </label>
                     <div className="space-y-1.5">
-                      <div className="font-mono text-[12px] text-bone-dim">Milestone</div>
+                      <div className="text-[12px] text-bone-dim">Milestone</div>
                       {form.milestones.map((m, i) => (
                         <div key={m.id || i} className="flex gap-2">
                           <input
                             className="field flex-1" aria-label={`Milestone ${i + 1}`} value={m.title}
                             onChange={(e) => setMilestone(i, e.target.value)}
                           />
-                          <button type="button" className="font-mono text-[12px] text-ash hover:text-bone"
+                          <button type="button" className="text-[12px] text-ash hover:text-bone"
                             onClick={() => set({ milestones: form.milestones.filter((_, j) => j !== i) })}
                             aria-label={`Remove milestone ${i + 1}`}>×</button>
                         </div>
                       ))}
-                      <button type="button" className="font-mono text-[12px] text-hud hover:underline"
+                      <button type="button" className="text-[12px] text-hud hover:underline"
                         onClick={() => set({ milestones: [...form.milestones, { title: '' }] })}>+ milestone</button>
                     </div>
                   </div>
                 ) : (
                   <div>
-                    <div className="mb-1 font-mono text-[12px] text-bone-dim">Times per week</div>
+                    <div className="mb-1 text-[12px] text-bone-dim">Times per week</div>
                     <div className="flex items-center gap-3">
                       <button type="button" className="btn-hud !px-3" aria-label="Fewer"
                         onClick={() => set({ perWeek: clampWeek(form.perWeek - 1) })}>−</button>
@@ -333,7 +333,7 @@ function WizardPanel({ goalId, startStep }) {
                 )}
 
                 {hint && (
-                  <div className="border border-gold/40 bg-gold/5 p-2 font-mono text-[12px] text-bone-dim" role="status">
+                  <div className="border border-gold/40 bg-gold/5 p-2 text-[12px] text-bone-dim" role="status">
                     {hint.text}
                     {hint.apply && (
                       <button type="button" className="ml-2 text-gold hover:underline" onClick={hint.apply}>Use suggestion</button>
@@ -343,10 +343,10 @@ function WizardPanel({ goalId, startStep }) {
               </div>
             )}
 
-            {error && <p className="mt-3 font-mono text-[12px] text-blood" role="alert">{error}</p>}
+            {error && <p className="mt-3 text-[12px] text-blood" role="alert">{error}</p>}
 
             <div className="mt-6 flex flex-wrap items-center justify-between gap-2">
-              <button type="button" className="font-mono text-[12px] text-ash hover:text-bone" onClick={saveDraft}>Save draft</button>
+              <button type="button" className="text-[12px] text-ash hover:text-bone" onClick={saveDraft}>Save draft</button>
               <div className="flex gap-2">
                 {step > 1 && <button type="button" className="btn-hud" onClick={back}>Back</button>}
                 {step < 4

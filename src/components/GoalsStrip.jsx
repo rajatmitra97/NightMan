@@ -23,7 +23,7 @@ export default function GoalsStrip() {
         {hasPaused && (
           <button
             type="button"
-            className="font-display text-[12px] uppercase tracking-[0.2em] text-ash hover:text-bone"
+            className="font-display text-[12px] text-ash hover:text-bone"
             onClick={() => setTab('goals')}
           >
             or activate a paused goal

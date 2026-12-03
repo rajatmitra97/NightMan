@@ -38,7 +38,7 @@ function LayerImage({ src, label, accent, fit }) {
           background: `radial-gradient(ellipse at 50% 120%, ${accent}33, transparent 60%), linear-gradient(160deg,#0a0a12,#050507)`,
         }}
       >
-        <span className="mb-6 font-display text-[12px] tracking-[0.4em]" style={{ color: `${accent}aa` }}>
+        <span className="mb-6 font-display text-[12px]" style={{ color: `${accent}aa` }}>
           {label}
         </span>
       </div>
@@ -157,31 +157,29 @@ export default function HeroPanel() {
         {/* edge darkening so parallax never reveals a hard border */}
         <div className="pointer-events-none absolute inset-0 z-30 shadow-[inset_0_0_120px_40px_rgba(2,2,4,0.95)]" />
 
-        {/* CRT scanlines + flicker */}
-        <div className="heropanel-scanlines pointer-events-none absolute inset-0 z-40" />
-        <div className="pointer-events-none absolute inset-0 z-40 animate-flicker bg-[radial-gradient(ellipse_at_50%_0%,rgba(120,160,255,0.05),transparent_55%)]" />
+        {/* (no scanlines: calm design) */}
 
         {/* PROTAGONIST identity — HeroPanel is now the sole protagonist panel */}
         <div className="pointer-events-none absolute inset-x-0 top-0 z-50 flex items-start justify-between p-4">
           <div>
-            <div className="font-display text-[11px] font-semibold tracking-[0.35em]" style={{ color: identity.accent }}>
-              {identity.label}
+            <div className="text-[12px] font-medium text-muted">
+              Current stage
             </div>
-            <div className="flex items-center gap-2 font-serif text-[24px] italic leading-tight text-bone">
+            <div className="flex items-center gap-2 font-display text-[24px] font-semibold leading-tight text-bone">
               <Emblem id={me.emblem} color={me.accent} size={26} glow />
               {stage.codename}
             </div>
-            <div className="font-mono text-[10px] tracking-[0.1em] text-ash">— {stage.stage} —</div>
+            <div className="text-[10px] text-ash">— {stage.stage} —</div>
           </div>
           <div className="text-right">
-            <div className="font-display text-[9px] tracking-[0.3em] text-ash">COMPOSITE</div>
+            <div className="font-display text-[9px] text-ash">COMPOSITE</div>
             <div className="font-display text-[30px] font-bold leading-none text-gold">LV {total}</div>
           </div>
         </div>
 
         {/* HUD readout */}
         <div className="pointer-events-none absolute inset-x-0 bottom-0 z-50 flex items-end justify-between p-4">
-          <div className="font-display text-[11px] tracking-[0.3em] text-bone-dim">
+          <div className="font-display text-[11px] text-bone-dim">
             VIGIL · LIVE COMPOSITE
           </div>
           <div className="flex gap-4">
@@ -191,7 +189,7 @@ export default function HeroPanel() {
               { l: 'BODY', v: bodyLevel, c: '#D62516' },
             ].map((t) => (
               <div key={t.l} className="text-right">
-                <div className="font-display text-[9px] tracking-[0.3em] text-ash">{t.l}</div>
+                <div className="font-display text-[9px] text-ash">{t.l}</div>
                 <div className="font-display text-[18px] leading-none" style={{ color: t.c }}>
                   {t.v}<span className="text-[10px] text-ash">/5</span>
                 </div>

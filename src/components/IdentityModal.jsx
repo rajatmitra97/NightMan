@@ -54,17 +54,17 @@ function IdentityPanel({ firstTime }) {
         role="dialog"
         aria-modal="true"
         aria-label="Choose your alter ego"
-        className="glass hud-corners relative z-10 w-full max-w-lg p-6"
+        className="glass relative z-10 w-full max-w-lg p-6"
       >
         <div className="flex items-center gap-4">
           <Emblem id={emblem} color={accent} size={56} glow />
           <div>
-            <div className="font-display text-[11px] tracking-[0.3em] text-ash">THE KEEPER ASKS</div>
-            <h2 className="font-serif text-[22px] italic text-bone">Who are you training to become?</h2>
+            <div className="font-display text-[11px] text-ash">WHO ARE YOU BECOMING?</div>
+            <h2 className="text-[22px] text-bone">Who are you training to become?</h2>
           </div>
         </div>
 
-        <label className="mt-5 block font-display text-[11px] tracking-[0.25em] text-ash" htmlFor="alter-name">
+        <label className="mt-5 block font-display text-[11px] text-ash" htmlFor="alter-name">
           YOUR ALTER EGO
         </label>
         <input
@@ -78,7 +78,7 @@ function IdentityPanel({ firstTime }) {
           placeholder="e.g. The Vigilant"
         />
 
-        <div className="mt-4 font-display text-[11px] tracking-[0.25em] text-ash">EMBLEM</div>
+        <div className="mt-4 font-display text-[11px] text-ash">EMBLEM</div>
         <div className="mt-2 grid grid-cols-6 gap-2">
           {EMBLEMS.map((id) => (
             <button
@@ -94,7 +94,7 @@ function IdentityPanel({ firstTime }) {
           ))}
         </div>
 
-        <div className="mt-4 font-display text-[11px] tracking-[0.25em] text-ash">COLOUR</div>
+        <div className="mt-4 font-display text-[11px] text-ash">COLOUR</div>
         <div className="mt-2 flex gap-3">
           {ACCENTS.map((c) => (
             <button
@@ -112,7 +112,7 @@ function IdentityPanel({ firstTime }) {
         {error && <div className="mt-3 text-[13px] text-blood">{error}</div>}
 
         <div className="mt-6 flex items-center justify-between gap-3">
-          <button type="button" className="font-display text-[11px] tracking-[0.2em] text-ash hover:text-bone" onClick={dismiss}>
+          <button type="button" className="font-display text-[11px] text-ash hover:text-bone" onClick={dismiss}>
             {firstTime ? 'SKIP, USE DEFAULTS' : 'CANCEL'}
           </button>
           <button type="button" className="btn-gold" onClick={save}>Save</button>
@@ -127,7 +127,7 @@ export function AlterEgoCard() {
   const me = useStore((s) => s.identity)
   const openIdentity = useStore((s) => s.openIdentity)
   return (
-    <Panel label="ALTER EGO" title={me.name} className="col-span-12 md:col-span-4" instruction="// WHO YOU ARE TRAINING TO BECOME">
+    <Panel label="Who you are training to become" title={me.name}>
       <div className="flex items-center gap-4">
         <Emblem id={me.emblem} color={me.accent} size={48} glow />
         <button type="button" className="btn-hud" onClick={openIdentity}>Change alter ego</button>

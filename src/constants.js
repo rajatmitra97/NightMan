@@ -241,67 +241,8 @@ export const STAGES = [
 ]
 
 // ─── THE SHADOW — the antagonist who mocks and, rarely, praises ────
-export const SHADOW_GENERIC = [
-  'You are still the one who watched and did nothing.',
-  'You call it rest. I call it the place you hide.',
-  'Plans are cheap. I have watched you buy a hundred.',
-  'You want the name without the nights that earn it.',
-  'Wanting is nothing. Doing is everything. You mostly want.',
-  'You lack the nerve to do the boring thing again.',
-  'Time does not wait for your motivation.',
-  'I have seen you try. It was brief.',
-  'You wear the mask but you do not keep the vigil.',
-  'An emblem is not a promise. Not until you keep it.',
-  'Your excuses are patient. You are not.',
-  'I have outlasted people far more disciplined than you.',
-  'You think waiting is wisdom. It is fear with good posture.',
-  'The ones who win do not check their phones. They prepare.',
-]
-export const SHADOW_PRAISE = [
-  'Adequate. Do it again, ten thousand times.',
-  'You begin to understand. The path is long.',
-  'Something steady in you tonight. Do not waste it.',
-  'I have seen worse become legend. Continue.',
-  'You are not finished. But you are no longer easy.',
-]
 
 // ─── KEEPER — the conscience, the notifications, the steady hand ─────
-export const KEEPER = {
-  greeting: [
-    'The lair is cold, friend. Shall we begin?',
-    'A new night. Ashmoor has not improved in your absence.',
-  ],
-  signalUp: [
-    'Excuse me, friend. A priority target needs you now.',
-    'The Beacon is lit. I have laid out the mask.',
-  ],
-  done: [
-    'Well struck. I shall log it in the case file.',
-    'One less, friend. Ashmoor notices, even if it never thanks you.',
-  ],
-  critical: [
-    'A critical threat is loose in your case file, friend. I would not sleep on it.',
-  ],
-  fail: [
-    'It pains me to report it: a mission has failed. You were not raised to quit.',
-  ],
-  focusBroke: [
-    'You broke focus. Entropy thrives on a wandering mind.',
-    'Deep Watch collapsed. Discipline is a muscle, friend, and you just dropped the weight.',
-  ],
-  focusDone: [
-    'A full watch, uninterrupted. This is the work that builds legends.',
-    'Ninety minutes of pure focus. Even the Shadow would struggle to mock that.',
-  ],
-  day: [
-    'The board awaits, friend. Do try to smile for the cameras.',
-    'An Estate matter. Profitable, if dull.',
-  ],
-  mask: [
-    'The mask suits you tonight. Ashmoor is restless.',
-    'Down to the lair, then. The city will not save itself.',
-  ],
-}
 
 /* ═══════════════════════════════════════════════════════════════════
    MASK TOGGLE — Contextual Duality. Two identities, two schedules.
@@ -380,12 +321,6 @@ export const ROGUES = {
 export const ROGUE_ORDER = ['fog', 'frost', 'lure', 'weight']
 
 // the Shadow adapts its mockery to whichever Rogue defeats you most.
-export const SHADOW_ROGUE = {
-  fog: 'You drowned in your own questions. The Fog did not even need to try.',
-  frost: 'You went cold. Apathy is a death the Frost would envy.',
-  lure: 'You let something shiny steal the night from your future. Pathetic.',
-  weight: 'Your body broke before your will was tested. The Weight would be ashamed for you.',
-}
 
 /* ═══════════════════════════════════════════════════════════════════
    FOUNDATION (store-scaffolded this round; full UI to follow)
@@ -614,21 +549,18 @@ export const MUTATION_BOSS_HP = 100 // each mutation adds this much to the weekl
    V7 // THE ASHMOOR PARADIGM
    ═══════════════════════════════════════════════════════════════════ */
 
-// ── Tactical navigation tabs (left Mainframe Uplink) ─────────────────
-// icon = lucide-react name — every one verified to exist in 0.417.
+// ── The three tabs ───────────────────────────────────────────────────
+// icon = lucide-react name.
 export const TABS = [
-  { id: 'mission', label: 'Mission Control', sub: 'OPS', icon: 'Crosshair' },
-  { id: 'goals', label: 'Goals', sub: 'WHY · PLAN · PROGRESS', icon: 'Target' },
-  { id: 'lair', label: 'The Lair', sub: 'ARMORY · R&D', icon: 'Mountain' },
-  { id: 'archive', label: 'Archive', sub: 'ANALYTICS · JOURNAL', icon: 'Cpu' },
-  { id: 'ward', label: 'The Ward', sub: 'ROGUE BOSSES', icon: 'Skull' },
+  { id: 'today', label: 'Today', icon: 'Sun' },
+  { id: 'goals', label: 'Goals', icon: 'Target' },
+  { id: 'you', label: 'You', icon: 'User' },
 ]
+// Old tab ids (from older saves) land on the tab that now holds their content.
+const OLD_TABS = { mission: 'today', board: 'goals', lair: 'you', archive: 'you', ward: 'you' }
+export const normalizeTab = (id) => (TABS.some((t) => t.id === id) ? id : OLD_TABS[id] || 'today')
 
 // ── Daily Keeper Briefing ────────────────────────────────────────────
-export const KEEPER_BRIEF_OPEN = [
-  'Good evening, friend. The lair kept your seat warm.',
-  'Welcome back, friend. Ashmoor noticed your absence — it always does.',
-]
 
 // ── Weekly Rogue Boss Fight ──────────────────────────────────────────
 // Damage per completed task, by threat rank (0–3).
@@ -673,8 +605,9 @@ export const RESEARCH_PROJECTS = [
 
 // ── Journal (Directive 6) ──────────────────────────────────────
 export const JOURNAL_KINDS = {
-  thought: { label: 'INTERCEPT', color: '#9c5248' },
-  interrogation: { label: 'DEBRIEF', color: '#D62516' },
+  thought: { label: 'Note', color: '#a88c87' },
+  interrogation: { label: 'End of day', color: '#d62516' },
+  coach: { label: 'To Voss', color: '#e0412f' },
 }
 
 // ── the Debrief (Directive 10) ──────────────────────────────
@@ -715,17 +648,6 @@ export const ALERT_CAP_PER_NIGHT = 6
 export const TOAST_MS = 4500
 
 // ── Command Console field manual (field manual)
-export const CONSOLE_TIPS = [
-  ['#body #mind #wealth #allies #soul #machine', 'file the case under a sector'],
-  ['!low !medium !high !critical', 'set the threat level'],
-  ['tonight · tomorrow', 'schedule the night it belongs to'],
-  ['daily · weekly · every mon wed fri', 'make it a patrol route'],
-  ['!prep', 'require 15 minutes of Prep Time (abandoning it after costs ×10)'],
-  ['T over a case', 'drop it into the next free slot tonight'],
-  ['Ctrl/Cmd + Shift + B', 'swap the Day Self and the Mask'],
-  ['Goals tab', 'set a goal with an if-then plan, track milestones, and turn the next step into a task'],
-  ['Second Dawn (The Lair)', 'revive a failed case for 150 MK; the green scar stays'],
-]
 
 // ── Goal layer ───────────────────────────────────────────────────────
 export const GOAL_CAP = 3
@@ -752,3 +674,15 @@ export const EMBLEMS = ['lantern', 'keystone', 'compass', 'owl', 'crescent', 'fe
 export const ACCENTS = ['#D73423', '#3fb8c9', '#d9a441', '#8bc34a', '#b388ff']
 export const IDENTITY_NAME_MIN = 2
 export const IDENTITY_NAME_MAX = 24
+
+/* ═══════════════════════════════════════════════════════════════════
+   THE COACH (Voss) — when he checks in, and what a broken promise costs.
+   ═══════════════════════════════════════════════════════════════════ */
+export const COACH_MAX_PER_DAY = 3 // unprompted check-ins per local day
+export const COACH_GAP_MS = 90 * 60_000 // at least 90 minutes apart
+export const COACH_START_HOUR = 8 // quiet before 08:00…
+export const COACH_END_HOUR = 23 // …and from 23:00
+export const COACH_IDLE_MS = 4 * 3_600_000 // no completion for 4 hours
+export const PROMISE_BROKEN_XP = 30 // charged once per broken promise
+export const PROVE_IT_ODDS = 0.25 // "Already done" → "Prove it."
+export const PROMISE_GRACE_MS = 5 * 60_000 // "starting now" grace after the focus session

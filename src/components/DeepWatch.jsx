@@ -5,7 +5,6 @@ import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Eye } from 'lucide-react'
 import { useStore } from '../store'
-import { startAmbience, stopAmbience } from '../lib/ambientAudio'
 
 const fmt = (ms) => {
   const s = Math.max(0, Math.ceil(ms / 1000))
@@ -26,12 +25,10 @@ export default function DeepWatch() {
 
   const active = !!focus
 
-  // ambience lifecycle
+  // a fresh session
   useEffect(() => {
     if (!active) return
     endedRef.current = false
-    startAmbience()
-    return () => stopAmbience()
   }, [active])
 
   // countdown + completion
@@ -99,7 +96,7 @@ export default function DeepWatch() {
             transition={{ delay: 0.3, type: 'spring', stiffness: 200, damping: 22 }}
             className="relative z-10 flex flex-col items-center"
           >
-            <div className="mb-4 flex items-center gap-2 font-display text-[12px] tracking-[0.4em]" style={{ color: '#5aaae6' }}>
+            <div className="mb-4 flex items-center gap-2 font-display text-[12px]" style={{ color: '#5aaae6' }}>
               <Eye size={16} /> DEEP WATCH ENGAGED
             </div>
 
@@ -120,8 +117,8 @@ export default function DeepWatch() {
             </div>
 
             <div className="mt-8 max-w-md px-4 text-center">
-              <div className="font-display text-[10px] tracking-[0.3em] text-ash">THE CASE</div>
-              <div className="mt-1 font-serif text-[20px] italic" style={{ color: '#9fd2f2' }}>
+              <div className="font-display text-[10px] text-ash">FOCUSING ON</div>
+              <div className="mt-1 text-[20px]" style={{ color: '#9fd2f2' }}>
                 {task ? task.title : 'the work itself'}
               </div>
             </div>
@@ -130,17 +127,17 @@ export default function DeepWatch() {
               {!confirming ? (
                 <button
                   onClick={() => setConfirming(true)}
-                  className="font-display text-[11px] tracking-[0.3em] text-ash transition hover:text-blood"
+                  className="font-display text-[11px] text-ash transition hover:text-blood"
                 >
                   ▸ BREAK FOCUS
                 </button>
               ) : (
                 <div className="flex items-center gap-3">
-                  <span className="font-serif text-[13px] italic text-blood">Abort? Entropy is watching.</span>
-                  <button onClick={abort} className="bg-blood px-3 py-1.5 font-display text-[11px] tracking-[0.2em] text-bone">
+                  <span className="text-[13px] text-blood">Abort? Entropy is watching.</span>
+                  <button onClick={abort} className="bg-blood px-3 py-1.5 font-display text-[11px] text-bone">
                     ABANDON
                   </button>
-                  <button onClick={() => setConfirming(false)} className="font-display text-[11px] tracking-[0.2em] text-ash hover:text-bone">
+                  <button onClick={() => setConfirming(false)} className="font-display text-[11px] text-ash hover:text-bone">
                     STAY
                   </button>
                 </div>

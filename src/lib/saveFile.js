@@ -4,9 +4,10 @@
    against the defaults, and summarised so the user can confirm before
    anything is replaced. Pure functions, no store access.
    ═══════════════════════════════════════════════════════════════════ */
-import { SECTORS, SECTOR_ORDER, THREAT, LEVELS_PER_SECTOR, GOAL_KINDS, BOSSES } from '../constants'
+import { SECTORS, SECTOR_ORDER, THREAT, LEVELS_PER_SECTOR, GOAL_KINDS, BOSSES, normalizeTab } from '../constants'
 
 import { migrateBoard } from './goals'
+import { retireFeatures } from './retire'
 import { ID_MAPS, STATE_KEYS, LOG_FIELDS, BIOMETRIC_FIELDS, TASK_FIELDS, LEGACY_SIGNATURE, BOSS_NAMES, SIDEKICK_IDS } from './legacyKeys'
 
 export const SAVE_SIGNATURE = 'VIGIL'
@@ -30,7 +31,7 @@ export function migrateLegacyIds(input) {
     }
   })
   out.mode = remap(ID_MAPS.mode, out.mode)
-  out.activeTab = remap(ID_MAPS.tab, out.activeTab)
+  out.activeTab = normalizeTab(remap(ID_MAPS.tab, out.activeTab))
   if (isObj(out.rogueStats)) out.rogueStats = renameKeys(ID_MAPS.rogue, out.rogueStats)
   const fixTask = (t) => {
     if (!isObj(t)) return t
@@ -167,10 +168,21 @@ export function normalizeState(input, defaults) {
   )
   // an in-flight focus session would be punished as "broken" on load
   data.focus = null
+  // the Coach: fill missing fields, keep only well-formed promises
+  if (isObj(defaults.coach)) {
+    const c = isObj(data.coach) ? data.coach : {}
+    data.coach = {
+      ...defaults.coach,
+      ...c,
+      promises: (Array.isArray(c.promises) ? c.promises : [])
+        .filter((p) => isObj(p) && typeof p.id === 'string' && typeof p.taskId === 'string')
+        .slice(0, 30),
+    }
+  }
   // v1 → v2: a pending the Wager coin toss becomes an offer of the Wager
   if (src.pendingTwoFace === true && 'wager' in defaults && !data.wager)
     data.wager = { state: 'offered', offeredOn: defaults.lastSeen, sector: 'mind' }
-  return { data, warnings, droppedTasks }
+  return { data: retireFeatures(data), warnings, droppedTasks }
 }
 
 // Read a save file's text. Returns { ok, data, summary, warnings, error }.
