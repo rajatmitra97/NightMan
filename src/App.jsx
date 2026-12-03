@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { useStore, todayKey, getNightEndsHour } from './store'
+import { useStore } from './store'
 import { TABS } from './constants'
 import IntroSequence from './components/IntroSequence'
 import TopBar from './components/TopBar'
@@ -13,7 +13,6 @@ import ShadowPanel from './components/ShadowPanel'
 import Analytics from './components/Analytics'
 import Metrics from './components/Metrics'
 import BackupPanel from './components/BackupPanel'
-import KeeperToaster from './components/KeeperToaster'
 import DeepWatch from './components/DeepWatch'
 import Armory from './components/Armory'
 import CommandConsole from './components/CommandConsole'
@@ -22,18 +21,18 @@ import LongWatchHeatmap from './components/LongWatchHeatmap'
 import DispatchGrid from './components/DispatchGrid'
 import Sidebar from './components/Sidebar'
 import ContextPanel from './components/ContextPanel'
-import DailyBriefing from './components/DailyBriefing'
 import RogueBossFight from './components/RogueBossFight'
 import UtilityBelt from './components/UtilityBelt'
 import GoalsTab from './components/GoalsTab'
 import Journal from './components/Journal'
 import Workshop from './components/Workshop'
-import WardDebrief from './components/WardDebrief'
 import WagerPanel from './components/WagerPanel'
 import GoalWizard from './components/GoalWizard'
 import IdentityModal, { AlterEgoCard } from './components/IdentityModal'
+import CoachSheet from './components/coach/CoachSheet'
+import CoachToaster from './components/coach/CoachToaster'
+import CoachReckoning from './components/coach/CoachReckoning'
 import { startSoundscape, stopSoundscape } from './lib/ambientAudio'
-import { INTERROGATION_HOUR, INTERROGATION_MIN } from './constants'
 
 export default function App() {
   const rolloverCheck = useStore((s) => s.rolloverCheck)
@@ -48,19 +47,10 @@ export default function App() {
   const mode = useStore((s) => s.mode)
   const muted = useStore((s) => s.muted)
   const toggleMode = useStore((s) => s.toggleMode)
-  const closedTasks = useStore((s) => s.closedTasks)
-  const lastInterrogation = useStore((s) => s.lastInterrogation)
   const lastFearToxin = useStore((s) => s.lastFearToxin)
 
   const [toxin, setToxin] = useState(false)
   const [glitch, setGlitch] = useState(false) // mask-swap screen glitch
-  const [showInterro, setShowInterro] = useState(false) // the Debrief
-
-  const today = todayKey() // the current NIGHT (local, ends at the night boundary)
-  const failsToday = useMemo(
-    () => closedTasks.filter((t) => t.failed && t.closedDate === today).length,
-    [closedTasks, today]
-  )
   // Cortical Sync intro: `introDone` unmounts the overlay; `revealed` portals
   // the dashboard up from the darkness in lockstep with the dive.
   const [introDone, setIntroDone] = useState(false)
@@ -155,22 +145,18 @@ export default function App() {
     }
   }, [mode, muted])
 
-  // Directive 10 — The Debrief at 23:30 if cases failed today.
+  // Voss: judge promises and maybe check in, every minute and on return to the tab.
   useEffect(() => {
-    const check = () => {
-      const now = new Date()
-      // from 23:30 until the night ends (e.g. 04:00) — after midnight it is
-      // still the same night, so the reckoning still applies
-      const past =
-        now.getHours() > INTERROGATION_HOUR ||
-        (now.getHours() === INTERROGATION_HOUR && now.getMinutes() >= INTERROGATION_MIN) ||
-        now.getHours() < getNightEndsHour()
-      if (past && lastInterrogation !== today && failsToday > 0) setShowInterro(true)
+    const tick = () => useStore.getState().coachTick()
+    const onVis = () => { if (!document.hidden) tick() }
+    tick()
+    const t = setInterval(tick, 60_000)
+    document.addEventListener('visibilitychange', onVis)
+    return () => {
+      clearInterval(t)
+      document.removeEventListener('visibilitychange', onVis)
     }
-    check()
-    const t = setInterval(check, 60_000)
-    return () => clearInterval(t)
-  }, [lastInterrogation, failsToday, today])
+  }, [])
 
   // Fear-toxin screen flash whenever a penalty fires.
   useEffect(() => {
@@ -192,16 +178,16 @@ export default function App() {
           )}
         </AnimatePresence>
 
-        <KeeperToaster />
+        <CoachToaster />
         <CommandConsole />
         <Wiretap />
         <DeepWatch />
-        <DailyBriefing />
         <UtilityBelt />
-        <WardDebrief open={showInterro} failCount={failsToday} onClose={() => setShowInterro(false)} />
         <WagerPanel />
         <GoalWizard />
         <IdentityModal ready={introDone} />
+        <CoachReckoning />
+        <CoachSheet />
 
         {/* Mask-swap glitch flash (Directive 3) */}
         {glitch && (

@@ -5,6 +5,15 @@ export default {
   theme: {
     extend: {
       colors: {
+        // ─── CALM PALETTE (Phase 4 design pass) ──────────────────────
+        bg: '#0b0707',
+        card: { DEFAULT: '#160d0c', raised: '#1f1312' },
+        line: '#2e1a18',
+        fg: '#f3e7e4', // text
+        muted: '#a88c87', // text-muted
+        accent: { DEFAULT: '#e0412f', hover: '#f05a45' },
+        danger: '#d62516',
+        success: '#6fbf73',
         // ─── CRIMSON PROTOCOL — neon-red blood palette ─────────────
         // 060303 · 380705 · 450808 · D73423 · D62516
         night: {

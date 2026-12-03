@@ -88,6 +88,7 @@ export const COACH = {
     slacking: ['Slacking. At least you are honest. Still pathetic.', 'Excuses. You have a drawer full of them.', 'Lazy, and you know it. Good that you said it.', 'Soft. Honest, but soft.'],
     slackingWhen: ['When? Pick a time. I will be back.', 'When will it be done? Choose.', 'Name the time. I am holding you to it.', 'When? Do not lie to me twice.'],
     moreImportant: ['Like what?', 'More important. Sure. Which one?', 'Name it. I will check.', 'Prove that it matters more. Which task?'],
+    promised: ['Noted. I will be back.', 'Your word. I am holding you to it.', 'Fine. Do not make me chase you.', 'Clock is set. So am I.'],
     notOkay: ['Fine. Tomorrow.', 'Understood. Rest. Tomorrow we go again.', 'Then take today. I will be here tomorrow.', 'All right. Look after yourself. Tomorrow.'],
   },
 
