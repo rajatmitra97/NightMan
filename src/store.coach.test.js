@@ -34,6 +34,26 @@ describe('coachTick', () => {
     expect(S().coach).toMatchObject({ day: todayKey(), count: 1, lastAt: NOW })
   })
 
+  it('a check-in on a hidden tab raises a VOSS notification', () => {
+    const sent = []
+    vi.stubGlobal('Notification', Object.assign(function N(title, opts) { sent.push({ title, ...opts }) }, { permission: 'granted' }))
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => true })
+    useStore.setState({ tasks: [overdueTask()] })
+    S().coachTick(NOW)
+    expect(sent).toHaveLength(1)
+    expect(sent[0].title).toBe('VOSS')
+    expect(sent[0].body).toContain('Budget review')
+    delete document.hidden
+    vi.unstubAllGlobals()
+  })
+
+  it('every toast the store raises is spoken by VOSS', () => {
+    useStore.setState({ tasks: [task()] })
+    S().completeTask('a')
+    expect(S().toasts.length).toBeGreaterThan(0)
+    S().toasts.forEach((t) => expect(['VOSS', 'UPGRADE ACQUIRED']).toContain(t.label))
+  })
+
   it('tick does not open a second check-in while one is open', () => {
     useStore.setState({ tasks: [overdueTask()] })
     S().coachTick(NOW)
