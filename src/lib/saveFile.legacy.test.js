@@ -34,7 +34,7 @@ it('maps every stored DC id and key to its new name', () => {
   expect(data.bossScars[0]).toMatchObject({ id: 'weight', name: 'The Weight' })
   expect(data.gadgets).toEqual(['star', 'grapnel'])
   expect(data.activeTab).toBe('archive')
-  expect(data.wager).toMatchObject({ state: 'offered' })
+  expect(data.wager).toBeNull() // the Wager is retired (lib/retire.js)
   expect(data.dawn).toEqual({ scars: ['2026-10-01'] })
   expect('harveyDeal' in data).toBe(false)
   expect('lazarus' in data).toBe(false)

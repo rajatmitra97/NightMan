@@ -7,6 +7,7 @@
 import { SECTORS, SECTOR_ORDER, THREAT, LEVELS_PER_SECTOR, GOAL_KINDS, BOSSES } from '../constants'
 
 import { migrateBoard } from './goals'
+import { retireFeatures } from './retire'
 import { ID_MAPS, STATE_KEYS, LOG_FIELDS, BIOMETRIC_FIELDS, TASK_FIELDS, LEGACY_SIGNATURE, BOSS_NAMES, SIDEKICK_IDS } from './legacyKeys'
 
 export const SAVE_SIGNATURE = 'VIGIL'
@@ -170,7 +171,7 @@ export function normalizeState(input, defaults) {
   // v1 → v2: a pending the Wager coin toss becomes an offer of the Wager
   if (src.pendingTwoFace === true && 'wager' in defaults && !data.wager)
     data.wager = { state: 'offered', offeredOn: defaults.lastSeen, sector: 'mind' }
-  return { data, warnings, droppedTasks }
+  return { data: retireFeatures(data), warnings, droppedTasks }
 }
 
 // Read a save file's text. Returns { ok, data, summary, warnings, error }.

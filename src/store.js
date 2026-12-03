@@ -280,7 +280,7 @@ export const initialData = () => ({
   // identity / time
   firstNight: todayKey(),
   lastSeen: todayKey(),
-  version: 5,
+  version: 6,
   nightEndsHour: NIGHT_ENDS_HOUR,
   // progression
   sectors: freshSectors(),
@@ -330,6 +330,7 @@ export const initialData = () => ({
   unlockedResearch: [],
   muted: false,
   lastInterrogation: null,
+  lastFailXp: null, // {date, bySector:{sector:xp}, refunded?} — what the reckoning can refund
   // V9
   slotResolutions: {},
   alertLog: { date: null, count: 0, dropped: 0 }, // unsolicited alerts shown tonight
@@ -650,6 +651,11 @@ export const useStore = create(
         const survivors = []
         const newlyFailed = [] // archived for the Ward tagging
         let failed = 0
+        const failXp = {} // sector → XP lost tonight (the reckoning refunds half)
+        const drain = (sectorKey, xp) => {
+          workingSectors = applyXp(workingSectors, sectorKey, -xp).sector
+          failXp[sectorKey] = (failXp[sectorKey] || 0) + xp
+        }
 
         st.tasks.forEach((t) => {
           if (t.recur !== RECUR.NONE) {
@@ -661,8 +667,7 @@ export const useStore = create(
             const wasDue = dueToday(t.recur, t.days, lastNightWd)
             const missed = wasDue && t.lastDoneDate !== lastNight && (t.createdDate || '') <= lastNight
             if (missed && THREAT[t.threat].rank >= 2) {
-              const drained = applyXp(workingSectors, t.sector, -Math.round(THREAT[t.threat].penalty * 0.5))
-              workingSectors = drained.sector
+              drain(t.sector, Math.round(THREAT[t.threat].penalty * 0.5))
               failed += 1
               newlyFailed.push({
                 ...t, id: uid(), srcId: t.id, failed: true, rogue: null,
@@ -672,102 +677,44 @@ export const useStore = create(
             survivors.push({ ...t, done: armed ? false : t.done, armed })
           } else if (t.assignedTo && t.followUpOn && t.followUpOn >= today && !t.done) {
             survivors.push(t) // handed off — exempt from the lock until its follow-up night
-          } else if (t.status !== 'backlog' && !t.done && (t.scheduledFor || t.createdDate) < today && !t.locked) {
-            // one-off, on-patrol & overdue → LOCK it (critically overdue). Penalty
-            // applies once now; ×10 if prep time was invoked. Backlog intel and
-            // future-scheduled cases are exempt. Cleared only via a Playboy Alibi.
-            const meta = THREAT[t.threat]
+          } else if (t.status !== 'backlog' && !t.done && (t.scheduledFor || t.createdDate) < today && !t.penalized && !t.locked) {
+            // one-off, on-patrol & overdue → penalised ONCE, and it stays open
+            // (overdue) so it can still be finished. ×10 if prep was invoked.
+            // Backlog and future-scheduled tasks are exempt.
             const mult = t.prepInvoked ? PREP_PENALTY_MULT : 1
-            const drained = applyXp(workingSectors, t.sector, -meta.penalty * mult)
-            workingSectors = drained.sector
+            drain(t.sector, THREAT[t.threat].penalty * mult)
             failed += 1
-            survivors.push({ ...t, locked: true, lockedAt: Date.now() }) // mutation clock starts now
+            survivors.push({ ...t, penalized: true })
           } else if (!t.done) {
-            survivors.push(t) // healthy, backlog, scheduled-ahead, or awaiting alibi
+            survivors.push(t) // healthy, backlog, scheduled-ahead, or already penalised
           }
         })
 
-        // THE LEDGER — a Signal lit on an earlier night and never answered.
-        // (Completing or abandoning the case clears the Signal, so if it is
-        // still lit at rollover, nobody came.) Costs double the case's penalty.
-        let signalMissed = null
-        if (st.signal && st.signal.date < today) {
-          const t = st.tasks.find((x) => x.id === st.signal.taskId)
-          const penalty = (THREAT[t?.threat]?.penalty || THREAT.HIGH.penalty) * SIGNAL_MISS_MULT
-          const drained = applyXp(workingSectors, t?.sector || 'mind', -penalty)
-          workingSectors = drained.sector
-          failed += 1
-          signalMissed = { date: st.signal.date, title: t?.title || 'the priority target', penalty }
-        }
-
-        // ENTROPY — patrol windows booked for last night that still hold an
-        // open case. He only ever hits commitments you ignored.
-        const openIds = new Set(st.tasks.filter((t) => !t.done && !t.locked && t.status !== 'backlog').map((t) => t.id))
+        // The Beacon, the Entropy toll and the Wager are retired: a lit signal
+        // or pending wager is dropped with no penalty. Slots pointing at tasks
+        // that no longer exist are still swept.
         const knownIds = new Set(st.tasks.map((t) => t.id))
-        const ignored = Object.entries(st.schedule).filter(
-          ([k, id]) => Number(k.split(':')[0]) === lastNightWd && openIds.has(id)
-        )
-        let entropyToll = 0
-        ignored.forEach(([, id]) => {
-          const t = st.tasks.find((x) => x.id === id)
-          const drained = applyXp(workingSectors, t.sector, -ENTROPY_TOLL_XP)
-          workingSectors = drained.sector
-          entropyToll += ENTROPY_TOLL_XP
-        })
-        // slots pointing at cases that no longer exist are swept
         const schedule = Object.fromEntries(Object.entries(st.schedule).filter(([, id]) => knownIds.has(id)))
-
-        // THE WAGER — settle last night's bet, or an offer left unanswered.
-        let coins = st.coins
-        let wager = st.wager
-        let wagerNote = null
-        if (wager?.state === 'accepted' && wager.date < today) {
-          const closed = st.completionLog.find((d) => d.date === wager.date)?.count || 0
-          if (closed >= WAGER.target) {
-            wagerNote = { tone: 'gold', text: `${closed} cases closed. The coin lands clean — you walk away unscarred.` }
-          } else {
-            workingSectors = applyXp(workingSectors, wager.sector, -WAGER.scarXp * 2).sector
-            coins = Math.max(0, coins - WAGER.scarCoins * 2)
-            wagerNote = { tone: 'blood', text: `${closed} of ${WAGER.target}. You bet and lost: −${WAGER.scarXp * 2} XP, −${WAGER.scarCoins * 2} MK.` }
-          }
-          wager = null
-        } else if (wager?.state === 'offered' && wager.offeredOn < today) {
-          // no answer by the next night: the Wager takes the scar
-          workingSectors = applyXp(workingSectors, wager.sector, -WAGER.scarXp).sector
-          coins = Math.max(0, coins - WAGER.scarCoins)
-          wagerNote = { tone: 'blood', text: `You never answered. The Wager took the scar: −${WAGER.scarXp} XP, −${WAGER.scarCoins} MK.` }
-          wager = null
-        }
-        // a 7-night (or longer) streak just shattered → offer the deal
-        const streakShattered = failed > 0 && st.streak >= WAGER_STREAK
-        if (streakShattered && !wager) {
-          wager = { state: 'offered', offeredOn: today, sector: newlyFailed[0]?.sector || 'mind' }
-        }
 
         set({
           tasks: survivors,
           sectors: workingSectors,
-          coins,
           schedule,
           closedTasks: [...newlyFailed, ...st.closedTasks].slice(0, 400),
           lastSeen: today,
           failedCount: st.failedCount + failed,
           streak: failed > 0 ? 0 : st.streak,
-          lastFearToxin: failed > 0 || entropyToll > 0 ? Date.now() : st.lastFearToxin,
-          wager,
+          lastFearToxin: failed > 0 ? Date.now() : st.lastFearToxin,
+          lastFailXp: failed > 0 ? { date: today, bySector: failXp } : st.lastFailXp,
+          wager: null,
+          signal: null,
           notifiedSlots: {}, // fresh chrono log each new night
           slotResolutions: {}, // routine ticks/crosses reset at the night boundary
-          signal: signalMissed ? null : st.signal,
-          signalMisses: signalMissed ? [signalMissed, ...st.signalMisses].slice(0, 60) : st.signalMisses,
+          ...(failed > 0 && st.coach ? { coach: { ...st.coach, missDay: today } } : {}),
         })
 
-        // every message here is unsolicited → it goes through the nightly alert cap
-        if (signalMissed)
-          get().pushToast('THE LEDGER', `The Beacon burned all night over “${signalMissed.title}”. No one came. −${signalMissed.penalty} XP.`, 'blood', { alert: true, priority: 0, notify: true })
-        if (wagerNote) get().pushToast('THE WAGER', wagerNote.text, wagerNote.tone, { alert: true, priority: 1 })
-        if (entropyToll > 0)
-          get().pushToast('ENTROPY', `You booked ${ignored.length} patrol window${ignored.length > 1 ? 's' : ''} last night and never showed. −${entropyToll} XP.`, 'chaos', { alert: true, priority: 2 })
-        if (failed > 0 && !signalMissed) get().pushToast('KEEPER', pick(KEEPER.fail), 'blood', { alert: true, priority: 2 })
+        // unsolicited → it goes through the nightly alert cap
+        if (failed > 0) get().pushToast('KEEPER', pick(KEEPER.fail), 'blood', { alert: true, priority: 2 })
       },
 
       // streak = consecutive calendar days (ending today) with >=1 completion
@@ -1224,13 +1171,36 @@ export const useStore = create(
       /* ════════════ V8 · CRITICAL INTERROGATION ═══════════════════ */
       submitInterrogation: (text, failCount) => {
         get().addJournal(text, 'interrogation')
-        // writing the debrief refunds half Entropy the fails cost today
-        const relief = Math.round(failCount * ENTROPY_COINS * INTERROGATION_PENALTY_RELIEF)
-        set((st) => ({ coins: st.coins + relief, lastInterrogation: todayKey() }))
-        if (relief > 0) get().pushToast('KEEPER', `Reflection logged. ${relief} MK of composure restored.`, 'gold')
+        // writing the reckoning refunds half the XP tonight's failures cost
+        const st = get()
+        const fx = st.lastFailXp?.date === todayKey() && !st.lastFailXp.refunded ? st.lastFailXp.bySector || {} : {}
+        let sectors = st.sectors
+        let relief = 0
+        Object.entries(fx).forEach(([k, xp]) => {
+          if (!sectors[k]) return
+          const back = Math.round(xp * INTERROGATION_PENALTY_RELIEF)
+          sectors = applyXp(sectors, k, back).sector
+          relief += back
+        })
+        set({
+          sectors,
+          lastInterrogation: todayKey(),
+          ...(relief > 0 ? { lastFailXp: { ...st.lastFailXp, refunded: true } } : {}),
+        })
+        if (relief > 0) get().pushToast('KEEPER', `Reflection logged. ${relief} XP back.`, 'gold')
         else get().pushToast('KEEPER', 'Reflection logged. A clearer mind tomorrow.', 'gold')
       },
       dismissInterrogation: () => set({ lastInterrogation: todayKey() }),
+
+      // The brain-dump backlog is retired: its items become ordinary tasks.
+      absorbWiretap: () => {
+        const items = get().wiretap || []
+        items.forEach((it) => {
+          if (typeof it?.text === 'string' && it.text.trim()) get().addTask({ title: it.text, sector: 'mind', threat: 'MEDIUM' })
+        })
+        if (items.length) set({ wiretap: [] })
+        return items.length
+      },
 
       /* ════════════ THE FAMILY — real hand-offs ══════════════════ */
       // Hand a case to a real person. It stays in your Case File, marked
@@ -1513,7 +1483,8 @@ export const useStore = create(
       // v2 = Phase 1: cut features' keys dropped, hand-offs use real names.
       // v3 = Phase 3: Detective Board cores/subs migrate into goals.
       // v4 = Phase 2 rebrand: storage key and every DC-named id renamed (legacyKeys.js).
-      version: 4,
+      // v5 = Phase 4: locks, the Beacon and the Wager retired (lib/retire.js).
+      version: 5,
       // Older saves (v0) are normalised against the defaults; nothing is lost
       // except damaged cases and an in-flight focus session.
       migrate: (persisted) => normalizeState(persisted, initialData()).data,
